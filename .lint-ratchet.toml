@@ -1,2 +1,6 @@
 [ratchet]
 js = true
+
+[ratchet.exempt]
+# Astro's type reference file, no executable code. The shared eslint preset ignores it.
+"src/env.d.ts" = ["no-magic-numbers"]
