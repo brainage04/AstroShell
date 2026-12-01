@@ -1,0 +1,17 @@
+{
+  "src/components/SiteHeader.astro": {
+    "no-magic-numbers": {
+      "count": 4
+    }
+  },
+  "src/integration.mjs": {
+    "no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "src/lib/navigation.ts": {
+    "no-magic-numbers": {
+      "count": 1
+    }
+  }
+}
