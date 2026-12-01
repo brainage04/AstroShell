@@ -133,6 +133,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
   // With pinned items, wide screens show only the pinned links in the bar (class is-split) and keep the menu
   // button for the rest. When even the pinned links do not fit, the bar collapses to the menu as before.
   (() => {
+    const NO_WIDTH = 0;
+    const SPLIT_BAR_GAP_COUNT = 2;
+    const SIDE_COUNT = 2;
     const header = document.currentScript.previousElementSibling;
     const bar = header.querySelector('.header-bar');
     const links = header.querySelector('.nav-links');
@@ -147,14 +150,16 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       header.classList.remove('is-collapsed');
       header.classList.toggle('is-split', split);
       header.classList.add('is-measuring');
-      const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+      const gap = parseFloat(getComputedStyle(bar).columnGap) || NO_WIDTH;
       let fits;
       if (split) {
-        const brandWidth = brand.offsetWidth ? brand.offsetWidth + gap : 0;
-        fits = links.scrollWidth + menu.offsetWidth + toggle.offsetWidth + brandWidth + 2 * gap <= bar.clientWidth;
+        const brandWidth = brand.offsetWidth ? brand.offsetWidth + gap : NO_WIDTH;
+        fits =
+          links.scrollWidth + menu.offsetWidth + toggle.offsetWidth + brandWidth + SPLIT_BAR_GAP_COUNT * gap <=
+          bar.clientWidth;
       } else {
         const side = Math.max(brand.offsetWidth, toggle.offsetWidth) + gap;
-        fits = links.scrollWidth + 2 * side <= bar.clientWidth;
+        fits = links.scrollWidth + SIDE_COUNT * side <= bar.clientWidth;
       }
       header.classList.remove('is-measuring');
       const collapsed = phone.matches || !fits;

@@ -1,6 +1,8 @@
 import type { NavItem } from '../config';
 import { withBase } from './withBase';
 
+const NO_PINNED_ITEMS = 0;
+
 function stripTrailingSlash(value: string) {
   return value === '/' ? value : value.replace(/\/$/, '');
 }
@@ -11,7 +13,7 @@ function stripTrailingSlash(value: string) {
  */
 export function splitsNav(items: readonly NavItem[]): boolean {
   const pinned = items.filter((item) => item.pinned === true).length;
-  return pinned > 0 && pinned < items.length;
+  return pinned > NO_PINNED_ITEMS && pinned < items.length;
 }
 
 /** True when the current page is a link that lives only in the menu while the bar is split. */

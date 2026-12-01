@@ -3,6 +3,7 @@ import { URL, fileURLToPath } from 'node:url';
 
 const CONFIG_ID = 'virtual:astro-shell/config';
 const STYLES_ID = 'virtual:astro-shell/styles';
+const RESOLVED_PREFIX = '\0';
 
 /**
  * @param {import('./integration').AstroShellOptions} options
@@ -30,10 +31,10 @@ export default function astroShell({ config, styles = [], notFound = true }) {
               {
                 name: 'astro-shell:virtual-modules',
                 resolveId(id) {
-                  return modules.has(id) ? `\0${id}` : undefined;
+                  return modules.has(id) ? `${RESOLVED_PREFIX}${id}` : undefined;
                 },
                 load(id) {
-                  return id.startsWith('\0') ? modules.get(id.slice(1)) : undefined;
+                  return id.startsWith(RESOLVED_PREFIX) ? modules.get(id.slice(RESOLVED_PREFIX.length)) : undefined;
                 },
               },
             ],
