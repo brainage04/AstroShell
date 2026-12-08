@@ -42,6 +42,12 @@ describe('eyebrows and numbered labels', () => {
     expect(rules('src/styles/site.css', css)).toEqual(['uppercase-label']);
   });
 
+  it('names the selector, not the comment above it', () => {
+    const css =
+      '/* contrast note */\n.meta { font: 1rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }';
+    expect(lintText('src/styles/site.css', css).map((f) => [f.text, f.line])).toEqual([['.meta', SECOND_LINE]]);
+  });
+
   it('passes uppercase on a plain label', () => {
     expect(rules('src/styles/site.css', 'th { text-transform: uppercase; }')).toEqual([]);
   });

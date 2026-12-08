@@ -107,12 +107,13 @@ function matchAll(file, text, rule, pattern, message, skip = () => false) {
 
 /**
  * @param {string} file
- * @param {string} css
+ * @param {string} source
  * @param {number} offset index of `css` inside the file text
  * @param {string} fileText
  * @returns {Finding[]}
  */
-function lintCss(file, css, offset, fileText) {
+function lintCss(file, source, offset, fileText) {
+  const css = source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
   const found = [];
   for (const match of css.matchAll(CSS_RULE)) {
     const selector = match[FIRST_GROUP].trim();
