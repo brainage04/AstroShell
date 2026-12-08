@@ -191,7 +191,7 @@ on:
 
 jobs:
   deploy:
-    uses: brainage04/AstroShell/.github/workflows/site-deploy.yml@v0.8.0
+    uses: brainage04/AstroShell/.github/workflows/site-deploy.yml@v0.9.0
     permissions:
       contents: read
       pages: write
@@ -209,7 +209,7 @@ on:
 
 jobs:
   validate:
-    uses: brainage04/AstroShell/.github/workflows/site-validate.yml@v0.8.0
+    uses: brainage04/AstroShell/.github/workflows/site-validate.yml@v0.9.0
     permissions:
       contents: read
 ```
@@ -222,12 +222,12 @@ jobs:
   ```yaml
   jobs:
     test:
-      uses: brainage04/AstroShell/.github/workflows/package-test.yml@v0.8.0
+      uses: brainage04/AstroShell/.github/workflows/package-test.yml@v0.9.0
       permissions:
         contents: read
     deploy:
       needs: test
-      uses: brainage04/AstroShell/.github/workflows/site-deploy.yml@v0.8.0
+      uses: brainage04/AstroShell/.github/workflows/site-deploy.yml@v0.9.0
       with:
         path: site
       permissions:
@@ -236,7 +236,11 @@ jobs:
         id-token: write
   ```
 
-- The examples use the release tag for readability. Callers can pin the release commit instead, with the tag as a comment (`site-deploy.yml@<commit sha> # v0.8.0`). Dependabot's `github-actions` updates bump both. Every third-party action in these workflows is pinned the same way.
+- The examples use the release tag for readability. Callers can pin the release commit instead, with the tag as a comment (`site-deploy.yml@<commit sha> # v0.9.0`). Dependabot's `github-actions` updates bump both. Every third-party action in these workflows is pinned the same way.
+
+## Migrating from 0.8
+
+1. `NotFoundPage` renders no paragraph under the heading unless `message` is set. A site that relied on the old default ("The requested page could not be found.") passes `message` to keep it.
 
 ## Migrating from 0.7
 
