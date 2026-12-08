@@ -9,18 +9,12 @@ export interface Props {
   secondaryLabel?: string;
 }
 
-const {
-  message = 'The requested page could not be found.',
-  homeHref = '/',
-  homeLabel = 'Return home',
-  secondaryHref,
-  secondaryLabel,
-} = Astro.props;
+const { message, homeHref = '/', homeLabel = 'Return home', secondaryHref, secondaryLabel } = Astro.props;
 ---
 
 <section class="not-found" aria-labelledby="not-found-title">
   <h1 id="not-found-title">Page not found</h1>
-  <p>{message}</p>
+  {message && <p>{message}</p>}
   <div class="hero-actions">
     <a class="action-button" href={withBase(homeHref)}>{homeLabel}</a>
     {
