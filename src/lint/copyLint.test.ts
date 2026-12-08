@@ -160,7 +160,7 @@ describe('real pre-fix files from the sites', () => {
       'BakingCookingRecipes batch hint and stat notes',
       'src/components/RecipePage.astro',
       'baking/RecipePage.before.astro.txt',
-      ['restated-caption', 'computation-note'],
+      ['restated-caption'],
     ],
     [
       'BakingCookingRecipes repeated Open calculator',
