@@ -24,7 +24,7 @@ const FIRST_OCCURRENCE = 1;
 /** The one credit that stays: the shell footer's `Made with Astro + WebTUI`, compared on the rendered text. */
 const MAX_CREDIT_GAP = 200;
 const ALLOWED_FOOTER = new RegExp(
-  `Made with\\s+Astro\\s+\\+\\s+WebTUI\\b(?!\\s*\\+)(?:\\s+by\\b|\\s*\\{[\\s\\S]{0,${MAX_CREDIT_GAP}}?\\bby\\b)`,
+  `Made with\\s+Astro\\s+\\+\\s+WebTUI\\b(?!\\s*\\+)(?:\\s+by\\b|\\s*\\{[\\s\\S]{0,${MAX_CREDIT_GAP}}?\\bby\\b)(?:\\{'\\s*'\\}|\\s)*(?:\\w|\\{\\s*\\w)`,
   'y',
 );
 const FOOTER_FILE = 'SiteFooter.astro';
@@ -41,12 +41,11 @@ const STEP_LABEL = /<(?:strong|span|b|small|em|div)\b[^>]*>\s*0\d\s*<\//g;
 const LABEL_THEN_CAPTION = /<(h[1-6]|label|legend)\b[^>]*>([\s\S]*?)<\/\1>\s*<(p|small|span)\b[^>]*>([\s\S]*?)<\/\3>/g;
 const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+/i;
 /** Stat notes that describe how the number is computed, tested on the raw prop text. */
-const COMPUTATION_NOTES = [
-  /÷|\bdivided by\b/i,
-  /\bproportional\b/i,
-  /\b(?:for|across) the selected\b/i,
-  /\busing\b[^.]*\bper\b/i,
-];
+const COMPUTATION_NOTES = [/÷|\bdivided by\b/i, /\bproportional\b/i, /\b(?:for|across) the selected\b/i];
+/** `using ${n} ... per batch`: the note spells out the variables the value is computed from. */
+const USING_VARIABLES_NOTE = /\busing\s+\$\{[^}]*\}(?:\$\{[^}]*\}|[^.])*?\bper\b/i;
+/** Only a stat tile carries a computed number, so only its notes are read as computation notes. */
+const STAT_TAG = /^<StatCard\b|\b(?:valueId|value)=/;
 /** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
 const INTERPOLATED_UNIT_NOTE = /^(?:\$\{[^}]*\}\s*)+per\s+\w+\.?$/i;
 const COMPONENT_TAG = /<[A-Z][\w.]*\b[^>]*>/g;
@@ -360,7 +359,9 @@ function lintMarkup(file, markup) {
       const raw = propRaw(tag[WHOLE_MATCH], name)?.trim();
       if (
         raw &&
+        STAT_TAG.test(tag[WHOLE_MATCH]) &&
         (INTERPOLATED_UNIT_NOTE.test(raw) ||
+          USING_VARIABLES_NOTE.test(raw) ||
           COMPUTATION_NOTES.some((pattern) => pattern.test(raw.replace(/\$\{[^}]*\}/g, ' '))))
       ) {
         found.push({
@@ -431,7 +432,7 @@ export function lintText(file, text) {
       'A "made with" credit names the build stack. Only the shell footer credit is allowed.',
       (match) => {
         ALLOWED_FOOTER.lastIndex = match.index;
-        return file.endsWith(FOOTER_FILE) && ALLOWED_FOOTER.test(rendered);
+        return file.split('/').pop() === FOOTER_FILE && ALLOWED_FOOTER.test(rendered);
       },
     ),
     ...matchAll(file, rendered, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),

@@ -379,6 +379,28 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(rules('src/pages/a.astro', '<StatCard label="Cost" note="Per batch" />')).toEqual([]);
   });
 
+  it('reads computation notes only on stat tiles', () => {
+    const card = (props: string) => rules('src/pages/a.astro', `<Card ${props} />`);
+    expect(card('title="Recipes" note="Showing results for the selected category."')).toEqual([]);
+    expect(card('title="Rate" hint="Total divided by 4 weeks."')).toEqual([]);
+    expect(
+      rules('src/pages/a.astro', '<StatCard label="Cost" note="Using Woolworths prices per pack, observed 1 July." />'),
+    ).toEqual([]);
+    expect(rules('src/pages/a.astro', '<StatCard label="Rate" note="Total divided by 4 weeks." />')).toEqual([
+      'computation-note',
+    ]);
+    expect(rules('src/pages/a.astro', '<Tile label="Rate" value="4" note="Total divided by 4 weeks." />')).toEqual([
+      'computation-note',
+    ]);
+  });
+
+  it('allows the footer credit only in SiteFooter.astro with an owner after by', () => {
+    const credit = (owner: string) => `<p>Made with Astro + WebTUI by${owner}</p>`;
+    expect(rules('src/components/NotSiteFooter.astro', credit(' kashii'))).toEqual(['made-with']);
+    expect(rules('src/components/SiteFooter.astro', credit(''))).toEqual(['made-with']);
+    expect(rules('src/components/SiteFooter.astro', credit(' kashii'))).toEqual([]);
+  });
+
   it('allows the shell footer credit only with its by-owner part', () => {
     expect(rules('src/components/SiteFooter.astro', '<p>Made with Astro + WebTUI</p>')).toEqual(['made-with']);
     const real = readFileSync(join(import.meta.dirname, '../components/SiteFooter.astro'), 'utf8');
