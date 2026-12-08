@@ -97,7 +97,7 @@ Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`,
 
 - `components/PageHeader.astro` – `{ title }`
 - `components/TerminalPanel.astro` – `{ title?, class?, id?, shear? }`
-- `components/NotFoundPage.astro` – `{ message?, homeHref?, homeLabel?, secondaryHref?, secondaryLabel? }`
+- `components/NotFoundPage.astro` – `{ message? (no paragraph without it), homeHref?, homeLabel?, secondaryHref?, secondaryLabel? }`
 - `components/StatCard.astro` – `{ label, value?, valueId?, note?, class? }`, renders `.stat-card` with an `<output>` (defaults to `—`) for script-updated values.
 - `components/ProfileCard.astro` – `{ name, avatar, avatarAlt?, socials }`. Avatar frame, `h1` name row with social icons, default slot for the copy under the name. `avatar` and local `socials[].icon`/`href` are public paths (base applied). Social icons are drawn white, and the light theme inverts them. `SocialLink` is exported from `@brainage04/astro-shell/config`: `{ name, href, icon, iconWidth, iconHeight, external? }`.
 
