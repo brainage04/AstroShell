@@ -16,11 +16,17 @@ const THIRD_GROUP = 3;
 const FOURTH_GROUP = 4;
 const FIFTH_GROUP = 5;
 const TRAILING_S_LENGTH = 1;
+const ES_LENGTH = 2;
+const SIBILANT_PLURAL = /(?:ch|sh|x|ss|z)es$/;
 const NOT_FOUND = -1;
 const FIRST_OCCURRENCE = 1;
 
 /** The one credit that stays: the shell footer's `Made with Astro + WebTUI`, compared on the rendered text. */
-const ALLOWED_FOOTER = /Made with\s+Astro\s+\+\s+WebTUI\b(?!\s*\+)/y;
+const MAX_CREDIT_GAP = 200;
+const ALLOWED_FOOTER = new RegExp(
+  `Made with\\s+Astro\\s+\\+\\s+WebTUI\\b(?!\\s*\\+)(?:\\s+by\\b|\\s*\\{[\\s\\S]{0,${MAX_CREDIT_GAP}}?\\bby\\b)`,
+  'y',
+);
 const FOOTER_FILE = 'SiteFooter.astro';
 const MADE_WITH =
   /\b(?:made with|built with|crafted with|powered by)\s+(?:astro|webtui|hugo|next\.?js|react|vue|svelte|tailwind|vite|ai|claude|chatgpt|gpt|love)\b/gi;
@@ -33,13 +39,21 @@ const STEP_CLASS = /(?:^|[^\w-])(?:step-number|step-num|track-index)(?![\w-])/;
 const EYEBROW_TEXT = />\s*(?:\/\/\s*\S|\d{1,2}\s*[-–./]\s*[A-Z][A-Z ]{2,}\b)/g;
 const STEP_LABEL = /<(?:strong|span|b|small|em|div)\b[^>]*>\s*0\d\s*<\//g;
 const LABEL_THEN_CAPTION = /<(h[1-6]|label|legend)\b[^>]*>([\s\S]*?)<\/\1>\s*<(p|small|span)\b[^>]*>([\s\S]*?)<\/\3>/g;
-const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+(?:any|a|an|the|your)\b/i;
-const MAX_INSTRUCTION_WORDS = 8;
+const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+/i;
+/** Stat notes that describe how the number is computed, tested on the raw prop text. */
+const COMPUTATION_NOTES = [
+  /÷|\bdivided by\b/i,
+  /\bproportional\b/i,
+  /\b(?:for|across) the selected\b/i,
+  /\busing\b[^.]*\bper\b/i,
+];
+/** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
+const INTERPOLATED_UNIT_NOTE = /^(?:\$\{[^}]*\}\s*)+per\s+\w+\.?$/i;
 const COMPONENT_TAG = /<[A-Z][\w.]*\b[^>]*>/g;
 const LABEL_PROPS = ['label', 'title'];
 const CAPTION_PROPS = ['note', 'hint', 'caption', 'subtitle', 'help', 'subtext'];
 const SHORT_ELEMENT = /<(span|a|button|p|small|li|h[1-6])\b([^>]*)>([^<{}]+)<\/\1>/g;
-const HIDDEN_FROM_SIGHT = /sr-only|visually-hidden|aria-hidden|aria-label/;
+const HIDDEN_FROM_SIGHT = /sr-only|visually-hidden|aria-hidden/;
 const FORM_START = /<form\b/g;
 const CSS_RULE = /([^{}]+)\{([^{}]*)\}/g;
 const LABEL_SELECTOR = /(?:^|[\s>+~])(?:dt|th|legend|label|summary)(?=$|[.:#[])/;
@@ -57,6 +71,8 @@ const STOP_WORDS = new Set(
   ).split(' '),
 );
 
+/** Words an input instruction uses to say what kind of value the label already names. */
+const INPUT_FILLER_WORDS = new Set([...STOP_WORDS, 'any', 'unsigned', 'decimal', 'number', 'count', 'value', 'amount']);
 /** Extra filler for a blog description under its title, where it only gives the post's place in a series. */
 const BLOG_FILLER_WORDS = new Set([
   ...STOP_WORDS,
@@ -78,7 +94,9 @@ function words(text) {
 
 /** @param {string} word */
 function stem(word) {
-  return word.length >= MIN_STEMMABLE_LENGTH && word.endsWith('s') ? word.slice(NONE, -TRAILING_S_LENGTH) : word;
+  if (word.length < MIN_STEMMABLE_LENGTH) return word;
+  if (SIBILANT_PLURAL.test(word)) return word.slice(NONE, -ES_LENGTH);
+  return word.endsWith('s') && !word.endsWith('ss') ? word.slice(NONE, -TRAILING_S_LENGTH) : word;
 }
 
 /**
@@ -264,13 +282,22 @@ function lintContentFrontMatter(file, text) {
  * @param {string} name
  * @returns {string | undefined} undefined when the prop is absent
  */
-function propText(attributes, name) {
+function propRaw(attributes, name) {
   const match = new RegExp(
     `\\b${name}=(?:"([^"]*)"|'([^']*)'|\\{"([^"]*)"\\}|\\{'([^']*)'\\}|\\{\`([^\`]*)\`\\}|\\{[^}]*\\})`,
   ).exec(attributes);
   if (!match) return undefined;
-  const literal = match.slice(FIRST_GROUP, FIRST_GROUP + FIFTH_GROUP).find((group) => group !== undefined) ?? '';
-  return literal.replace(/\$\{[^}]*\}/g, ' ');
+  return match.slice(FIRST_GROUP, FIRST_GROUP + FIFTH_GROUP).find((group) => group !== undefined) ?? '';
+}
+
+/**
+ * The literal text of a prop with its `${}` parts replaced by spaces.
+ * @param {string} attributes
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+function propText(attributes, name) {
+  return propRaw(attributes, name)?.replace(/\$\{[^}]*\}/g, ' ');
 }
 
 /**
@@ -311,11 +338,11 @@ function lintMarkup(file, markup) {
   for (const match of markup.matchAll(LABEL_THEN_CAPTION)) {
     const label = visibleText(match[SECOND_GROUP]);
     const caption = visibleText(match[FOURTH_GROUP]);
-    const instruction =
+    const asksForInput =
       (match[FIRST_GROUP] === 'label' || match[FIRST_GROUP] === 'legend') &&
       FIELD_INSTRUCTION.test(caption) &&
-      words(caption).length <= MAX_INSTRUCTION_WORDS;
-    if (label !== '' && (restates(label, caption) || instruction)) {
+      restates(label, caption.replace(FIELD_INSTRUCTION, ''), INPUT_FILLER_WORDS);
+    if (label !== '' && (restates(label, caption) || asksForInput)) {
       found.push({
         file,
         line: lineAt(markup, match.index),
@@ -330,6 +357,20 @@ function lintMarkup(file, markup) {
     const label = LABEL_PROPS.map((name) => propText(tag[WHOLE_MATCH], name)).find((value) => value !== undefined);
     if (label === undefined) continue;
     for (const name of CAPTION_PROPS) {
+      const raw = propRaw(tag[WHOLE_MATCH], name)?.trim();
+      if (
+        raw &&
+        (INTERPOLATED_UNIT_NOTE.test(raw) ||
+          COMPUTATION_NOTES.some((pattern) => pattern.test(raw.replace(/\$\{[^}]*\}/g, ' '))))
+      ) {
+        found.push({
+          file,
+          line: lineAt(markup, tag.index),
+          rule: 'computation-note',
+          text: raw,
+          message: `The ${name} explains how the value is computed. Delete it, or say what the value means.`,
+        });
+      }
       const caption = propText(tag[WHOLE_MATCH], name)?.trim();
       if (caption && restates(label, caption)) {
         found.push({

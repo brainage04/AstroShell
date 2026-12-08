@@ -7,6 +7,8 @@ import { lintProject, lintText } from './copyLint.mjs';
 
 const SECOND_LINE = 2;
 const RULE_PART = 0;
+const ONE = 1;
+const RECIPE_PAGE_NOTES = 4;
 const rules = (file: string, text: string) => lintText(file, text).map((finding) => finding.rule);
 
 describe('restated captions', () => {
@@ -158,7 +160,7 @@ describe('real pre-fix files from the sites', () => {
       'BakingCookingRecipes batch hint and stat notes',
       'src/components/RecipePage.astro',
       'baking/RecipePage.before.astro.txt',
-      ['restated-caption'],
+      ['restated-caption', 'computation-note'],
     ],
     [
       'BakingCookingRecipes repeated Open calculator',
@@ -300,9 +302,8 @@ describe('round 3', () => {
     const links =
       '<a href="a">One<span class="sr-only"> (opens in new tab)</span></a>\n<a href="b">Two<span class="sr-only"> (opens in new tab)</span></a>';
     expect(rules('src/pages/a.astro', links)).toEqual([]);
-    expect(
-      rules('src/pages/a.astro', '<a aria-label="Open the menu">x</a><a aria-label="Open the menu">y</a>'),
-    ).toEqual([]);
+    const labelled = '<a aria-label="Open the menu">Open project</a>\n<a aria-label="Open the menu">Open project</a>';
+    expect(rules('src/pages/a.astro', labelled)).toEqual(['repeated-label']);
     const forms = '<form><button>Save changes</button></form>\n<form><button>Save changes</button></form>';
     expect(rules('src/pages/a.astro', forms)).toEqual([]);
     const cards = '<a><span>Open calculator</span></a>\n<a><span>Open calculator</span></a>';
@@ -317,10 +318,11 @@ describe('round 3', () => {
   });
 
   it('flags an input instruction under its label', () => {
-    const field = '<label>Servings <input /></label>\n<small>Enter any number</small>';
+    const field = '<label>Batches <input /></label>\n<small>Enter any unsigned decimal batch count.</small>';
     expect(rules('src/pages/a.astro', field)).toEqual(['restated-caption']);
-    const reason =
-      '<label>Email <input /></label>\n<small>Enter your address, we only send receipts to it for the order.</small>';
+    const range = '<label>Batches <input /></label>\n<small>Enter a value between 1 and 10.</small>';
+    expect(rules('src/pages/a.astro', range)).toEqual([]);
+    const reason = '<label>Email <input /></label>\n<small>Enter your work email, not a personal one.</small>';
     expect(rules('src/pages/a.astro', reason)).toEqual([]);
   });
 
@@ -333,5 +335,53 @@ describe('round 3', () => {
   it('sees a glow in any shadow of the list', () => {
     const css = '.dot { border-radius: 50%; box-shadow: 0 1px 2px black, 0 0 8px red; }';
     expect(rules('src/styles/site.css', css)).toEqual(['glow-dot']);
+  });
+});
+
+describe('the Baking batch hint PR 32 removed', () => {
+  it('flags the hint text itself', () => {
+    const text = readFileSync(
+      join(import.meta.dirname, '../../test-fixtures/baking/RecipePage.before.astro.txt'),
+      'utf8',
+    );
+    const hint = lintText('src/components/RecipePage.astro', text).filter((f) => f.rule === 'restated-caption');
+    expect(hint.map((f) => f.text)).toEqual(['Enter any unsigned decimal batch count.']);
+  });
+});
+
+describe('the Baking stat notes PR 34 removed, one by one', () => {
+  const read = (path: string) => readFileSync(join(import.meta.dirname, '../../test-fixtures', path), 'utf8');
+  const recipe = lintText('src/components/RecipePage.astro', read('baking/RecipePage.beforeNotes.astro.txt'));
+  const shopping = lintText('src/pages/shopping-list.astro', read('baking/shopping-list.beforeNotes.astro.txt'));
+
+  it.each([
+    ['servings per batch', recipe, '${recipe.servingsPerBatch} ${recipe.servingPlural} per batch.'],
+    ['calories per serving', recipe, 'Calories per batch ÷ ${recipe.servingsPerBatch} ${recipe.servingPlural}.'],
+    [
+      'macros per serving',
+      recipe,
+      'Per ${recipe.servingSingular}, using ${recipe.servingsPerBatch} ${recipe.servingPlural} per batch.',
+    ],
+    ['used cost on the recipe page', recipe, 'Proportional cost for the selected batch count.'],
+    ['used cost on the shopping list', shopping, 'Proportional cost across the selected recipes.'],
+  ])('flags the %s note', (_title, found, note) => {
+    expect(found.filter((f) => f.rule === 'computation-note').map((f) => f.text)).toContain(note);
+  });
+
+  it('flags nothing else on those stat cards, and keeps the Woolworths pack notes', () => {
+    expect(recipe.filter((f) => f.rule === 'computation-note')).toHaveLength(RECIPE_PAGE_NOTES);
+    expect(shopping.filter((f) => f.rule === 'computation-note')).toHaveLength(ONE);
+    expect(recipe.map((f) => f.text).join()).not.toContain('Woolworths');
+  });
+
+  it('passes the fixed shopping list, and a unit under a label', () => {
+    expect(lintText('src/pages/shopping-list.astro', read('baking/shopping-list.afterNotes.astro.txt'))).toEqual([]);
+    expect(rules('src/pages/a.astro', '<StatCard label="Cost" note="Per batch" />')).toEqual([]);
+  });
+
+  it('allows the shell footer credit only with its by-owner part', () => {
+    expect(rules('src/components/SiteFooter.astro', '<p>Made with Astro + WebTUI</p>')).toEqual(['made-with']);
+    const real = readFileSync(join(import.meta.dirname, '../components/SiteFooter.astro'), 'utf8');
+    expect(rules('src/components/SiteFooter.astro', real)).toEqual([]);
   });
 });
