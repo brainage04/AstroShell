@@ -92,9 +92,13 @@ describe('credits and source notes', () => {
   it('flags a made-with credit, but not the shell footer or a recipe', () => {
     expect(rules('src/components/Footer.astro', '<p>Built with Astro</p>')).toEqual(['made-with']);
     expect(rules('src/components/Footer.astro', '<p>Powered by Hugo</p>')).toEqual(['made-with']);
-    expect(rules('src/components/Footer.astro', '<p>Made with Astro + WebTUI by <a href="/">kashii</a></p>')).toEqual(
-      [],
-    );
+    expect(
+      rules('src/components/SiteFooter.astro', '<p>Made with Astro + WebTUI by <a href="/">kashii</a></p>'),
+    ).toEqual([]);
+    expect(rules('src/components/Footer.astro', '<p>Made with Astro + WebTUI</p>')).toEqual(['made-with']);
+    expect(rules('src/components/SiteFooter.astro', '<p>Made with Astro + WebTUI + Tailwind</p>')).toEqual([
+      'made-with',
+    ]);
     expect(rules('src/data/recipes.ts', "const note = 'Sweet, made with stevia.';")).toEqual([]);
   });
 
@@ -221,7 +225,7 @@ describe('real pre-fix files from the sites', () => {
       'kashiilol commission steps and repeated button',
       'src/pages/commissions/index.astro',
       'kashiilol/pages_commissions_index.astro.before.txt',
-      ['numbered-step', 'repeated-label'],
+      ['numbered-step'],
     ],
     [
       'kashiilol track index',
@@ -244,14 +248,9 @@ describe('real pre-fix files from the sites', () => {
     ['src/content/blog/my-second-blog.md', 'brainage04/my-second-blog.after.md.txt'],
     ['src/content/blog/my-third-blog.md', 'brainage04/my-third-blog.after.md.txt'],
     ['src/pages/index.astro', 'kashiilol/pages_index.astro.after.txt'],
+    ['src/pages/commissions/index.astro', 'kashiilol/pages_commissions_index.astro.after.txt'],
   ])('passes the fixed %s (%s)', (name, path) => {
     expect(found(name, path)).toEqual([]);
-  });
-
-  it('shows the kashiilol fix branch drops the steps and still repeats one button label', () => {
-    expect(ruleSet('src/pages/commissions/index.astro', 'kashiilol/pages_commissions_index.astro.after.txt')).toEqual([
-      'repeated-label',
-    ]);
   });
 
   it('keeps the Woolworths pack note, which states a consequence', () => {
@@ -293,5 +292,46 @@ describe('captions beyond a bare paragraph under a heading', () => {
       ),
     ).toEqual(['restated-caption']);
     expect(rules('a.astro', '<h2>Batches</h2><p>{note}</p>')).toEqual([]);
+  });
+});
+
+describe('round 3', () => {
+  it('ignores screen-reader text and repeated buttons in separate forms', () => {
+    const links =
+      '<a href="a">One<span class="sr-only"> (opens in new tab)</span></a>\n<a href="b">Two<span class="sr-only"> (opens in new tab)</span></a>';
+    expect(rules('src/pages/a.astro', links)).toEqual([]);
+    expect(
+      rules('src/pages/a.astro', '<a aria-label="Open the menu">x</a><a aria-label="Open the menu">y</a>'),
+    ).toEqual([]);
+    const forms = '<form><button>Save changes</button></form>\n<form><button>Save changes</button></form>';
+    expect(rules('src/pages/a.astro', forms)).toEqual([]);
+    const cards = '<a><span>Open calculator</span></a>\n<a><span>Open calculator</span></a>';
+    expect(rules('src/pages/a.astro', cards)).toEqual(['repeated-label']);
+  });
+
+  it('lets a caption add a unit or a reason, and flags one that adds nothing', () => {
+    expect(rules('src/pages/a.astro', '<h2>Cost</h2><p>Per batch</p>')).toEqual([]);
+    expect(rules('src/pages/a.astro', '<StatCard label="Cost" note="Per batch" />')).toEqual([]);
+    expect(rules('src/pages/a.astro', '<h2>Recipe</h2><p>Using the selected recipe</p>')).toEqual([]);
+    expect(rules('src/pages/a.astro', '<h2>Cost</h2><p>The cost</p>')).toEqual(['restated-caption']);
+  });
+
+  it('flags an input instruction under its label', () => {
+    const field = '<label>Servings <input /></label>\n<small>Enter any number</small>';
+    expect(rules('src/pages/a.astro', field)).toEqual(['restated-caption']);
+    const reason =
+      '<label>Email <input /></label>\n<small>Enter your address, we only send receipts to it for the order.</small>';
+    expect(rules('src/pages/a.astro', reason)).toEqual([]);
+  });
+
+  it('reads state narration only in copy, not in code comments or markdown', () => {
+    expect(rules('src/scripts/a.ts', '// using default options when none is given\nconst x = 1;')).toEqual([]);
+    expect(rules('src/content/blog/a.md', 'I wrote this using default settings.')).toEqual([]);
+    expect(rules('src/scripts/a.ts', "setText('Using default overlay image.');")).toEqual(['state-narration']);
+  });
+
+  it('sees a glow in any shadow of the list', () => {
+    const css = '.dot { border-radius: 50%; box-shadow: 0 1px 2px black, 0 0 8px red; }';
+    expect(rules('src/styles/site.css', css)).toEqual(['glow-dot']);
   });
 });

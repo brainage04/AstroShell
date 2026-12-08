@@ -20,10 +20,12 @@ const NOT_FOUND = -1;
 const FIRST_OCCURRENCE = 1;
 
 /** The one credit that stays: the shell footer's `Made with Astro + WebTUI`, compared on the rendered text. */
-const ALLOWED_FOOTER = /Made with\s+Astro\s+\+\s+WebTUI\b/y;
+const ALLOWED_FOOTER = /Made with\s+Astro\s+\+\s+WebTUI\b(?!\s*\+)/y;
+const FOOTER_FILE = 'SiteFooter.astro';
 const MADE_WITH =
   /\b(?:made with|built with|crafted with|powered by)\s+(?:astro|webtui|hugo|next\.?js|react|vue|svelte|tailwind|vite|ai|claude|chatgpt|gpt|love)\b/gi;
 const SOURCE_NOTE = /\b(?:links? to the source|projects? without a link are closed|source code on github)\b/gi;
+const CODE_COMMENT = /(?<=^|\s)\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const STATE_NARRATION = /\b(?:using default|no file selected)\b/gi;
 const CLASS_ATTRIBUTE = /\bclass(?::list)?=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
 const EYEBROW_CLASS = /(?:^|[^\w-])(?:eyebrow|kicker|overline|section-kicker|meta-row)(?![\w-])/;
@@ -31,30 +33,35 @@ const STEP_CLASS = /(?:^|[^\w-])(?:step-number|step-num|track-index)(?![\w-])/;
 const EYEBROW_TEXT = />\s*(?:\/\/\s*\S|\d{1,2}\s*[-–./]\s*[A-Z][A-Z ]{2,}\b)/g;
 const STEP_LABEL = /<(?:strong|span|b|small|em|div)\b[^>]*>\s*0\d\s*<\//g;
 const LABEL_THEN_CAPTION = /<(h[1-6]|label|legend)\b[^>]*>([\s\S]*?)<\/\1>\s*<(p|small|span)\b[^>]*>([\s\S]*?)<\/\3>/g;
+const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+(?:any|a|an|the|your)\b/i;
+const MAX_INSTRUCTION_WORDS = 8;
 const COMPONENT_TAG = /<[A-Z][\w.]*\b[^>]*>/g;
 const LABEL_PROPS = ['label', 'title'];
 const CAPTION_PROPS = ['note', 'hint', 'caption', 'subtitle', 'help', 'subtext'];
-const SHORT_ELEMENT = /<(span|a|button|p|small|li|h[1-6])\b[^>]*>([^<{}]+)<\/\1>/g;
+const SHORT_ELEMENT = /<(span|a|button|p|small|li|h[1-6])\b([^>]*)>([^<{}]+)<\/\1>/g;
+const HIDDEN_FROM_SIGHT = /sr-only|visually-hidden|aria-hidden|aria-label/;
+const FORM_START = /<form\b/g;
 const CSS_RULE = /([^{}]+)\{([^{}]*)\}/g;
 const LABEL_SELECTOR = /(?:^|[\s>+~])(?:dt|th|legend|label|summary)(?=$|[.:#[])/;
 const UNTRACKED = /^(?:normal|0(?:\.0+)?(?:px|rem|em)?)$/;
-const FIRST_SHADOW_BLUR = /^(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+([\d.]+)(?:px|rem|em)/;
+const SHADOW_GLOW = /(?:^|,)\s*(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+([\d.]+)(?:px|rem|em)/g;
 const MONO = /monospace|--font-mono/;
 const ROUND = /^(?:50%|100%|999\d*px)(?!\w)/;
 const PULSE = /animation[^;]*\b(?:pulse|blink|glow)\b|@keyframes\s+(?:pulse|blink|glow)\b/;
 
-/**
- * Words that carry no meaning beyond the label they sit under. A caption made only of these and the label's own
- * words restates the label.
- */
-const GENERIC_WORDS = new Set(
+/** Words that add nothing to a label: articles, pronouns, auxiliaries and modals. */
+const STOP_WORDS = new Set(
   (
     'a an the this that these those is are be was it its of to in on for and or my your our very ' +
-    'could would should please requested found update another several more after first second third ' +
-    'months blog post page enter any unsigned decimal count number value type input per batch ' +
-    'proportional selected using across recipe'
+    'could would should please requested'
   ).split(' '),
 );
+
+/** Extra filler for a blog description under its title, where it only gives the post's place in a series. */
+const BLOG_FILLER_WORDS = new Set([
+  ...STOP_WORDS,
+  ...'update another several more after first second third months blog post page'.split(' '),
+]);
 
 /**
  * @typedef {{ file: string, line: number, rule: string, text: string, message: string }} Finding
@@ -75,16 +82,17 @@ function stem(word) {
 }
 
 /**
- * True when every word of `caption` is a word of `label` or a generic word. Empty captions never restate.
+ * True when `caption` repeats a word of `label` and every other word is filler, so it adds nothing. A caption
+ * with a word the label lacks (a unit, a reason) does not restate it.
  * @param {string} label
  * @param {string} caption
+ * @param {Set<string>} [filler]
  */
-export function restates(label, caption) {
+export function restates(label, caption, filler = STOP_WORDS) {
   const labelWords = new Set(words(label).map(stem));
   const captionWords = words(caption);
-  return (
-    captionWords.length > NONE && captionWords.every((word) => GENERIC_WORDS.has(word) || labelWords.has(stem(word)))
-  );
+  const repeated = captionWords.filter((word) => labelWords.has(stem(word)));
+  return repeated.length > NONE && captionWords.every((word) => filler.has(word) || labelWords.has(stem(word)));
 }
 
 /**
@@ -145,8 +153,9 @@ function declaration(body, name) {
 
 /** @param {string} body */
 function isGlowing(body) {
-  const blur = FIRST_SHADOW_BLUR.exec(declaration(body, 'box-shadow') ?? '');
-  return blur !== null && Number.parseFloat(blur[FIRST_GROUP]) > NONE;
+  return [...(declaration(body, 'box-shadow') ?? '').matchAll(SHADOW_GLOW)].some(
+    (shadow) => Number.parseFloat(shadow[FIRST_GROUP]) > NONE,
+  );
 }
 
 /** @param {string} body */
@@ -236,7 +245,7 @@ function lintContentFrontMatter(file, text) {
   const description = field('description');
   if (!title || !description) return [];
   const clean = (value) => value.replace(/^["']|["']$/g, '');
-  if (!restates(clean(title[FIRST_GROUP]), clean(description[FIRST_GROUP]))) return [];
+  if (!restates(clean(title[FIRST_GROUP]), clean(description[FIRST_GROUP]), BLOG_FILLER_WORDS)) return [];
   return [
     {
       file,
@@ -302,7 +311,11 @@ function lintMarkup(file, markup) {
   for (const match of markup.matchAll(LABEL_THEN_CAPTION)) {
     const label = visibleText(match[SECOND_GROUP]);
     const caption = visibleText(match[FOURTH_GROUP]);
-    if (label !== '' && restates(label, caption)) {
+    const instruction =
+      (match[FIRST_GROUP] === 'label' || match[FIRST_GROUP] === 'legend') &&
+      FIELD_INSTRUCTION.test(caption) &&
+      words(caption).length <= MAX_INSTRUCTION_WORDS;
+    if (label !== '' && (restates(label, caption) || instruction)) {
       found.push({
         file,
         line: lineAt(markup, match.index),
@@ -334,10 +347,13 @@ function lintMarkup(file, markup) {
   }
 
   const seen = new Map();
+  const formStarts = [...markup.matchAll(FORM_START)].map((form) => form.index);
   for (const match of markup.matchAll(SHORT_ELEMENT)) {
-    const text = match[SECOND_GROUP].replace(/\s+/g, ' ').trim();
+    if (HIDDEN_FROM_SIGHT.test(match[SECOND_GROUP])) continue;
+    const text = match[THIRD_GROUP].replace(/\s+/g, ' ').trim();
     if (words(text).length < MIN_REPEATED_WORDS) continue;
-    const key = text.toLowerCase();
+    const formNumber = formStarts.filter((start) => start < match.index).length;
+    const key = `${formNumber}:${text.toLowerCase()}`;
     const count = (seen.get(key) ?? NONE) + FIRST_OCCURRENCE;
     seen.set(key, count);
     if (count > FIRST_OCCURRENCE) {
@@ -374,14 +390,19 @@ export function lintText(file, text) {
       'A "made with" credit names the build stack. Only the shell footer credit is allowed.',
       (match) => {
         ALLOWED_FOOTER.lastIndex = match.index;
-        return ALLOWED_FOOTER.test(rendered);
+        return file.endsWith(FOOTER_FILE) && ALLOWED_FOOTER.test(rendered);
       },
     ),
     ...matchAll(file, rendered, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),
-    ...matchAll(file, rendered, 'state-narration', STATE_NARRATION, 'Narrates the app state. Show nothing instead.'),
   ];
 
   if (extension === '.md' || extension === '.mdx') found.push(...lintContentFrontMatter(file, text));
+  else {
+    const copy = blank(rendered, CODE_COMMENT);
+    found.push(
+      ...matchAll(file, copy, 'state-narration', STATE_NARRATION, 'Narrates the app state. Show nothing instead.'),
+    );
+  }
   if (extension === '.astro') {
     for (const style of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
       found.push(
