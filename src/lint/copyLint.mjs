@@ -5,43 +5,54 @@ const SCANNED_EXTENSIONS = new Set(['.astro', '.css', '.md', '.mdx', '.ts', '.js
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', '.astro', '.git']);
 const TEST_FILE = /\.test\.[cm]?[jt]s$/;
 const MIN_STEMMABLE_LENGTH = 4;
+const MIN_REPEATED_WORDS = 2;
 const FIRST_LINE = 1;
 const NONE = 0;
 const NEWLINE_CODE = '\n'.charCodeAt(NONE);
 const WHOLE_MATCH = 0;
 const FIRST_GROUP = 1;
 const SECOND_GROUP = 2;
+const THIRD_GROUP = 3;
+const FOURTH_GROUP = 4;
+const FIFTH_GROUP = 5;
 const TRAILING_S_LENGTH = 1;
 const NOT_FOUND = -1;
+const FIRST_OCCURRENCE = 1;
 
-/** The one footer credit that stays: the shell's `Made with Astro + WebTUI by <owner>`. */
-const ALLOWED_FOOTER = /Made with Astro \+ WebTUI by\b/y;
-
+/** The one credit that stays: the shell footer's `Made with Astro + WebTUI`, compared on the rendered text. */
+const ALLOWED_FOOTER = /Made with\s+Astro\s+\+\s+WebTUI\b/y;
 const MADE_WITH =
-  /\b(?:made with|built with|crafted with|powered by)\s+(?:astro|webtui|hugo|next\.?js|react|vue|svelte|tailwind|vite|ai|claude|chatgpt|gpt|love)\b/i;
-const SOURCE_NOTE = /\b(?:links? to the source|projects? without a link are closed|source code on github)\b/i;
-const EYEBROW_CLASS = /\bclass(?:Name)?=["'][^"']*\b(?:eyebrow|kicker|overline|section-kicker)\b/;
-const EYEBROW_TEXT = />\s*(?:\/\/\s*\S|\d{1,2}\s*[-–./]\s*[A-Z][A-Z ]{2,}\b)/;
-const STEP_LABEL =
-  /<(?:strong|span|b|small|em|div)\b[^>]*>\s*0\d\s*<\/|\bclass=["'][^"']*\b(?:step-number|step-num|track-index)\b/;
-const HEADING_THEN_PARAGRAPH = /<h[1-6]\b[^>]*>([^<{}]+)<\/h[1-6]>\s*<p\b[^>]*>([^<{}]+)<\/p>/g;
+  /\b(?:made with|built with|crafted with|powered by)\s+(?:astro|webtui|hugo|next\.?js|react|vue|svelte|tailwind|vite|ai|claude|chatgpt|gpt|love)\b/gi;
+const SOURCE_NOTE = /\b(?:links? to the source|projects? without a link are closed|source code on github)\b/gi;
+const STATE_NARRATION = /\b(?:using default|no file selected)\b/gi;
+const CLASS_ATTRIBUTE = /\bclass(?::list)?=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
+const EYEBROW_CLASS = /(?:^|[^\w-])(?:eyebrow|kicker|overline|section-kicker|meta-row)(?![\w-])/;
+const STEP_CLASS = /(?:^|[^\w-])(?:step-number|step-num|track-index)(?![\w-])/;
+const EYEBROW_TEXT = />\s*(?:\/\/\s*\S|\d{1,2}\s*[-–./]\s*[A-Z][A-Z ]{2,}\b)/g;
+const STEP_LABEL = /<(?:strong|span|b|small|em|div)\b[^>]*>\s*0\d\s*<\//g;
+const LABEL_THEN_CAPTION = /<(h[1-6]|label|legend)\b[^>]*>([\s\S]*?)<\/\1>\s*<(p|small|span)\b[^>]*>([\s\S]*?)<\/\3>/g;
+const COMPONENT_TAG = /<[A-Z][\w.]*\b[^>]*>/g;
+const LABEL_PROPS = ['label', 'title'];
+const CAPTION_PROPS = ['note', 'hint', 'caption', 'subtitle', 'help', 'subtext'];
+const SHORT_ELEMENT = /<(span|a|button|p|small|li|h[1-6])\b[^>]*>([^<{}]+)<\/\1>/g;
 const CSS_RULE = /([^{}]+)\{([^{}]*)\}/g;
-const UPPERCASE = /text-transform:\s*uppercase/;
-const TRACKING = /letter-spacing:\s*(?!0\b|normal)/;
+const LABEL_SELECTOR = /(?:^|[\s>+~])(?:dt|th|legend|label|summary)(?=$|[.:#[])/;
+const UNTRACKED = /^(?:normal|0(?:\.0+)?(?:px|rem|em)?)$/;
+const FIRST_SHADOW_BLUR = /^(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+([\d.]+)(?:px|rem|em)/;
 const MONO = /monospace|--font-mono/;
-const GLOW = /box-shadow:\s*0(?:px)?\s+0(?:px)?\s+(?!0(?:px|rem|em)?(?![\d.]))[\d.]+(?:px|rem|em)/;
-const ROUND = /border-radius:\s*(?:50%|100%|999\d*px)/;
+const ROUND = /^(?:50%|100%|999\d*px)(?!\w)/;
 const PULSE = /animation[^;]*\b(?:pulse|blink|glow)\b|@keyframes\s+(?:pulse|blink|glow)\b/;
 
 /**
- * Words that carry no meaning beyond the heading they sit under. A paragraph made only of these and the
- * heading's own words restates the heading.
+ * Words that carry no meaning beyond the label they sit under. A caption made only of these and the label's own
+ * words restates the label.
  */
 const GENERIC_WORDS = new Set(
   (
     'a an the this that these those is are be was it its of to in on for and or my your our very ' +
     'could would should please requested found update another several more after first second third ' +
-    'months blog post page'
+    'months blog post page enter any unsigned decimal count number value type input per batch ' +
+    'proportional selected using across recipe'
   ).split(' '),
 );
 
@@ -64,7 +75,7 @@ function stem(word) {
 }
 
 /**
- * True when every word of `caption` is a word of `label` or a generic word.
+ * True when every word of `caption` is a word of `label` or a generic word. Empty captions never restate.
  * @param {string} label
  * @param {string} caption
  */
@@ -87,18 +98,35 @@ function lineAt(text, index) {
 }
 
 /**
+ * Replace every match with spaces, keeping newlines, so offsets and line numbers stay valid.
+ * @param {string} text
+ * @param {RegExp} pattern
+ */
+function blank(text, pattern) {
+  return text.replace(pattern, (block) => block.replace(/[^\n]/g, ' '));
+}
+
+/** Visible words of an element's inner markup: tags and `{expressions}` removed. @param {string} markup */
+function visibleText(markup) {
+  return markup
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\{[^{}]*\}/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * @param {string} file
  * @param {string} text
  * @param {string} rule
- * @param {RegExp} pattern global or sticky-free; every match is reported
+ * @param {RegExp} pattern global
  * @param {string} message
  * @param {(match: RegExpExecArray) => boolean} [skip]
  * @returns {Finding[]}
  */
 function matchAll(file, text, rule, pattern, message, skip = () => false) {
-  const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
   const found = [];
-  for (const match of text.matchAll(global)) {
+  for (const match of text.matchAll(pattern)) {
     if (skip(match)) continue;
     found.push({ file, line: lineAt(text, match.index), rule, text: match[WHOLE_MATCH].trim(), message });
   }
@@ -106,20 +134,53 @@ function matchAll(file, text, rule, pattern, message, skip = () => false) {
 }
 
 /**
+ * @param {string} body
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+function declaration(body, name) {
+  const match = new RegExp(`(?:^|[;\\s])${name}\\s*:\\s*([^;]+)`).exec(body);
+  return match?.[FIRST_GROUP].trim();
+}
+
+/** @param {string} body */
+function isGlowing(body) {
+  const blur = FIRST_SHADOW_BLUR.exec(declaration(body, 'box-shadow') ?? '');
+  return blur !== null && Number.parseFloat(blur[FIRST_GROUP]) > NONE;
+}
+
+/** @param {string} body */
+function isTracked(body) {
+  const value = declaration(body, 'letter-spacing');
+  return value !== undefined && !UNTRACKED.test(value);
+}
+
+/** @param {string} body */
+function isMono(body) {
+  return MONO.test(declaration(body, 'font-family') ?? '') || MONO.test(declaration(body, 'font') ?? '');
+}
+
+/** A label for an adjacent value (`dt`, `th`, `legend`, `label`, `summary`) is not an eyebrow. @param {string} selector */
+function isLabelSelector(selector) {
+  return selector.split(',').every((part) => LABEL_SELECTOR.test(part.trim()));
+}
+
+/**
  * @param {string} file
  * @param {string} source
- * @param {number} offset index of `css` inside the file text
+ * @param {number} offset index of `source` inside the file text
  * @param {string} fileText
  * @returns {Finding[]}
  */
 function lintCss(file, source, offset, fileText) {
-  const css = source.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  const css = blank(source, /\/\*[\s\S]*?\*\//g);
   const found = [];
   for (const match of css.matchAll(CSS_RULE)) {
     const selector = match[FIRST_GROUP].trim();
     const body = match[SECOND_GROUP];
     const line = lineAt(fileText, offset + match.index + match[WHOLE_MATCH].indexOf(selector));
-    if (UPPERCASE.test(body) && TRACKING.test(body) && MONO.test(body)) {
+    const uppercase = declaration(body, 'text-transform') === 'uppercase';
+    if (uppercase && isTracked(body) && isMono(body) && !isLabelSelector(selector)) {
       found.push({
         file,
         line,
@@ -129,7 +190,7 @@ function lintCss(file, source, offset, fileText) {
           'Uppercase, tracked, monospace label styling is eyebrow furniture. Delete the element or use plain text.',
       });
     }
-    if (GLOW.test(body) && ROUND.test(body)) {
+    if (isGlowing(body) && ROUND.test(declaration(body, 'border-radius') ?? '')) {
       found.push({
         file,
         line,
@@ -168,9 +229,9 @@ function lintCss(file, source, offset, fileText) {
  * @returns {Finding[]}
  */
 function lintContentFrontMatter(file, text) {
-  const block = /^---\n([\s\S]*?)\n---/.exec(text);
+  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!block) return [];
-  const field = (name) => new RegExp(`^${name}:\\s*(.+)$`, 'm').exec(block[FIRST_GROUP]);
+  const field = (name) => new RegExp(`^${name}:[ \\t]*(.+?)\\r?$`, 'm').exec(block[FIRST_GROUP]);
   const title = field('title');
   const description = field('description');
   if (!title || !description) return [];
@@ -181,10 +242,115 @@ function lintContentFrontMatter(file, text) {
       file,
       line: lineAt(text, text.indexOf(description[WHOLE_MATCH])),
       rule: 'restated-caption',
-      text: description[WHOLE_MATCH],
+      text: description[WHOLE_MATCH].trim(),
       message: `The description only repeats the title "${clean(title[FIRST_GROUP])}". Delete it.`,
     },
   ];
+}
+
+/**
+ * The literal text of a component prop: `"..."`, `'...'`, `{"..."}` or a template literal with its `${}` removed.
+ * An expression-only prop gives an empty string.
+ * @param {string} attributes
+ * @param {string} name
+ * @returns {string | undefined} undefined when the prop is absent
+ */
+function propText(attributes, name) {
+  const match = new RegExp(
+    `\\b${name}=(?:"([^"]*)"|'([^']*)'|\\{"([^"]*)"\\}|\\{'([^']*)'\\}|\\{\`([^\`]*)\`\\}|\\{[^}]*\\})`,
+  ).exec(attributes);
+  if (!match) return undefined;
+  const literal = match.slice(FIRST_GROUP, FIRST_GROUP + FIFTH_GROUP).find((group) => group !== undefined) ?? '';
+  return literal.replace(/\$\{[^}]*\}/g, ' ');
+}
+
+/**
+ * Markup rules, run on text with front matter, styles and scripts blanked.
+ * @param {string} file
+ * @param {string} markup
+ * @returns {Finding[]}
+ */
+function lintMarkup(file, markup) {
+  const found = [];
+  for (const attribute of markup.matchAll(CLASS_ATTRIBUTE)) {
+    const value = attribute[FIRST_GROUP] ?? attribute[SECOND_GROUP] ?? attribute[THIRD_GROUP];
+    const line = lineAt(markup, attribute.index);
+    if (EYEBROW_CLASS.test(value)) {
+      found.push({
+        file,
+        line,
+        rule: 'eyebrow',
+        text: value.trim(),
+        message: 'An eyebrow or meta row above a heading. Delete it.',
+      });
+    }
+    if (STEP_CLASS.test(value)) {
+      found.push({
+        file,
+        line,
+        rule: 'numbered-step',
+        text: value.trim(),
+        message: 'A zero-padded index label on an item. Delete it.',
+      });
+    }
+  }
+  found.push(
+    ...matchAll(file, markup, 'eyebrow', EYEBROW_TEXT, 'Numbered or "//" furniture above a heading. Delete it.'),
+    ...matchAll(file, markup, 'numbered-step', STEP_LABEL, 'A zero-padded index label on an item. Delete it.'),
+  );
+
+  for (const match of markup.matchAll(LABEL_THEN_CAPTION)) {
+    const label = visibleText(match[SECOND_GROUP]);
+    const caption = visibleText(match[FOURTH_GROUP]);
+    if (label !== '' && restates(label, caption)) {
+      found.push({
+        file,
+        line: lineAt(markup, match.index),
+        rule: 'restated-caption',
+        text: caption,
+        message: `The text under "${label}" only repeats it. Delete it.`,
+      });
+    }
+  }
+
+  for (const tag of markup.matchAll(COMPONENT_TAG)) {
+    const label = LABEL_PROPS.map((name) => propText(tag[WHOLE_MATCH], name)).find((value) => value !== undefined);
+    if (label === undefined) continue;
+    for (const name of CAPTION_PROPS) {
+      const caption = propText(tag[WHOLE_MATCH], name)?.trim();
+      if (caption && restates(label, caption)) {
+        found.push({
+          file,
+          line: lineAt(markup, tag.index),
+          rule: 'restated-caption',
+          text: caption,
+          message:
+            label.trim() === ''
+              ? `The ${name} only restates the label. Delete it.`
+              : `The ${name} only repeats the label "${label.trim()}". Delete it.`,
+        });
+      }
+    }
+  }
+
+  const seen = new Map();
+  for (const match of markup.matchAll(SHORT_ELEMENT)) {
+    const text = match[SECOND_GROUP].replace(/\s+/g, ' ').trim();
+    if (words(text).length < MIN_REPEATED_WORDS) continue;
+    const key = text.toLowerCase();
+    const count = (seen.get(key) ?? NONE) + FIRST_OCCURRENCE;
+    seen.set(key, count);
+    if (count > FIRST_OCCURRENCE) {
+      found.push({
+        file,
+        line: lineAt(markup, match.index),
+        rule: 'repeated-label',
+        text,
+        message: 'The same line repeats on every card. Delete it, the card already says where it goes.',
+      });
+    }
+  }
+  return found;
 }
 
 /**
@@ -194,57 +360,39 @@ function lintContentFrontMatter(file, text) {
  * @returns {Finding[]}
  */
 export function lintText(file, text) {
-  const found = [];
   const extension = file.slice(file.lastIndexOf('.'));
   if (extension === '.css') return lintCss(file, text, NONE, text);
 
-  found.push(
+  const isMarkup = extension === '.astro' || extension === '.md' || extension === '.mdx';
+  const rendered = isMarkup ? blank(text, /<[^>]*>/g) : text;
+  const found = [
     ...matchAll(
       file,
-      text,
+      rendered,
       'made-with',
-      new RegExp(MADE_WITH.source, 'gi'),
+      MADE_WITH,
       'A "made with" credit names the build stack. Only the shell footer credit is allowed.',
       (match) => {
         ALLOWED_FOOTER.lastIndex = match.index;
-        return ALLOWED_FOOTER.test(text);
+        return ALLOWED_FOOTER.test(rendered);
       },
     ),
-    ...matchAll(file, text, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),
-  );
+    ...matchAll(file, rendered, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),
+    ...matchAll(file, rendered, 'state-narration', STATE_NARRATION, 'Narrates the app state. Show nothing instead.'),
+  ];
 
   if (extension === '.md' || extension === '.mdx') found.push(...lintContentFrontMatter(file, text));
-  if (extension !== '.astro') return found;
-
-  for (const style of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
-    found.push(
-      ...lintCss(file, style[FIRST_GROUP], style.index + style[WHOLE_MATCH].indexOf(style[FIRST_GROUP]), text),
-    );
-  }
-  const markup = text.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, (block) => block.replace(/[^\n]/g, ' '));
-  found.push(
-    ...matchAll(file, markup, 'eyebrow', EYEBROW_CLASS, 'An eyebrow or kicker above a heading. Delete it.'),
-    ...matchAll(file, markup, 'eyebrow', EYEBROW_TEXT, 'Numbered or "//" furniture above a heading. Delete it.'),
-    ...matchAll(
-      file,
-      markup,
-      'numbered-step',
-      STEP_LABEL,
-      'A step number inside a list that already numbers its items.',
-    ),
-  );
-  for (const match of markup.matchAll(HEADING_THEN_PARAGRAPH)) {
-    if (restates(match[FIRST_GROUP], match[SECOND_GROUP])) {
-      found.push({
-        file,
-        line: lineAt(markup, match.index),
-        rule: 'restated-caption',
-        text: match[SECOND_GROUP].trim(),
-        message: `The paragraph only repeats its heading "${match[FIRST_GROUP].trim()}". Delete it.`,
-      });
+  if (extension === '.astro') {
+    for (const style of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+      found.push(
+        ...lintCss(file, style[FIRST_GROUP], style.index + style[WHOLE_MATCH].indexOf(style[FIRST_GROUP]), text),
+      );
     }
+    const markup = blank(blank(text, /^---\r?\n[\s\S]*?\r?\n---/), /<(style|script)\b[\s\S]*?<\/\1>/g);
+    found.push(...lintMarkup(file, markup));
   }
-  return found;
+  const unique = new Map(found.map((finding) => [`${finding.line}:${finding.rule}`, finding]));
+  return [...unique.values()];
 }
 
 /** @param {string} directory @returns {AsyncGenerator<string>} */
@@ -293,7 +441,15 @@ export async function lintProject(root) {
   const allow = await readAllowList(root);
   const used = new Set();
   const found = [];
-  for await (const path of walk(join(root, 'src'))) {
+  const source = join(root, 'src');
+  try {
+    await readdir(source);
+  } catch (error) {
+    if (error.code === 'ENOENT')
+      throw new Error(`No src directory in ${root}. Run astro-shell-copy-lint from the site root.`, { cause: error });
+    throw error;
+  }
+  for await (const path of walk(source)) {
     for (const finding of lintText(relative(root, path), await readFile(path, 'utf8'))) {
       const index = allow.findIndex(
         (entry) => entry.file === finding.file && entry.rule === finding.rule && entry.text === finding.text,

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { lintProject, lintText } from './copyLint.mjs';
 
 const SECOND_LINE = 2;
+const RULE_PART = 0;
 const rules = (file: string, text: string) => lintText(file, text).map((finding) => finding.rule);
 
 describe('restated captions', () => {
@@ -53,7 +55,8 @@ describe('eyebrows and numbered labels', () => {
   });
 
   it('flags the 01-04 labels inside an ordered list and passes the list without them', () => {
-    const old = '<ol><li><strong>01</strong><h3>Message me</h3></li><li><strong>02</strong><h3>Quote</h3></li></ol>';
+    const old =
+      '<ol>\n<li><strong>01</strong><h3>Message me</h3></li>\n<li><strong>02</strong><h3>Quote</h3></li>\n</ol>';
     expect(rules('src/pages/commissions.astro', old)).toEqual(['numbered-step', 'numbered-step']);
     expect(rules('src/pages/commissions.astro', '<ol><li><h3>Message me</h3></li></ol>')).toEqual([]);
     expect(rules('src/components/TrackCard.astro', '<span class="track-index">01</span>')).toEqual(['numbered-step']);
@@ -97,7 +100,7 @@ describe('credits and source notes', () => {
 
   it('flags the source-code boilerplate note', () => {
     const old = 'Titles link to the source code on GitHub. Projects without a link are closed source.';
-    expect(rules('src/components/ProjectSourceNote.astro', `<p>${old}</p>`)).toEqual(['source-note', 'source-note']);
+    expect(rules('src/components/ProjectSourceNote.astro', `<p>${old}</p>`)).toEqual(['source-note']);
     expect(rules('src/pages/index.astro', '<h2>Projects</h2>')).toEqual([]);
   });
 });
@@ -136,5 +139,159 @@ describe('lintProject', () => {
       'copy-lint.allow.json': JSON.stringify([{ file: 'src/a.css', rule: 'x', text: '.m' }]),
     });
     await expect(lintProject(root)).rejects.toThrow('"reason"');
+  });
+});
+
+describe('real pre-fix files from the sites', () => {
+  const fixture = (path: string) => readFileSync(join(import.meta.dirname, '../../test-fixtures', path), 'utf8');
+  const found = (name: string, path: string) => lintText(name, fixture(path)).map((f) => `${f.rule}:${f.line}`);
+  const ruleSet = (name: string, path: string) => [
+    ...new Set(found(name, path).map((entry) => entry.split(':')[RULE_PART])),
+  ];
+
+  it.each([
+    [
+      'BakingCookingRecipes batch hint and stat notes',
+      'src/components/RecipePage.astro',
+      'baking/RecipePage.before.astro.txt',
+      ['restated-caption'],
+    ],
+    [
+      'BakingCookingRecipes repeated Open calculator',
+      'src/pages/index.astro',
+      'baking/index.before.astro.txt',
+      ['repeated-label'],
+    ],
+    [
+      'GifStudio Using default lines in markup',
+      'src/components/GifStudioApp.astro',
+      'gifstudio/GifStudioApp.before.astro.txt',
+      ['state-narration'],
+    ],
+    [
+      'GifStudio Using default lines in the script',
+      'src/scripts/gifStudio.ts',
+      'gifstudio/gifStudio.before.ts.txt',
+      ['state-narration'],
+    ],
+    [
+      'GifStudio No file selected',
+      'src/scripts/gifStudio.ts',
+      'gifstudio/gifStudio.noFile.before.ts.txt',
+      ['state-narration'],
+    ],
+    [
+      'brainage04 blog card meta row',
+      'src/components/BlogCard.astro',
+      'brainage04/BlogCard.astro.before.txt',
+      ['eyebrow'],
+    ],
+    [
+      'brainage04 post meta row',
+      'src/layouts/BlogPostLayout.astro',
+      'brainage04/BlogPostLayout.astro.before.txt',
+      ['eyebrow'],
+    ],
+    [
+      'brainage04 project source note',
+      'src/components/ProjectSourceNote.astro',
+      'brainage04/ProjectSourceNote.astro.before.txt',
+      ['source-note'],
+    ],
+    [
+      'brainage04 first blog description',
+      'src/content/blog/my-first-blog.md',
+      'brainage04/my-first-blog.before.md.txt',
+      ['restated-caption'],
+    ],
+    [
+      'brainage04 second blog description',
+      'src/content/blog/my-second-blog.md',
+      'brainage04/my-second-blog.before.md.txt',
+      ['restated-caption'],
+    ],
+    [
+      'brainage04 third blog description',
+      'src/content/blog/my-third-blog.md',
+      'brainage04/my-third-blog.before.md.txt',
+      ['restated-caption'],
+    ],
+    ['kashiilol availability dot', 'src/pages/index.astro', 'kashiilol/pages_index.astro.before.txt', ['glow-dot']],
+    [
+      'kashiilol commission steps and repeated button',
+      'src/pages/commissions/index.astro',
+      'kashiilol/pages_commissions_index.astro.before.txt',
+      ['numbered-step', 'repeated-label'],
+    ],
+    [
+      'kashiilol track index',
+      'src/components/TrackCard.astro',
+      'kashiilol/components_TrackCard.astro.before.txt',
+      ['numbered-step'],
+    ],
+  ] as const)('flags %s', (_title, name, path, rules) => {
+    expect(ruleSet(name, path)).toEqual(rules);
+  });
+
+  it.each([
+    ['src/components/RecipePage.astro', 'baking/RecipePage.after.astro.txt'],
+    ['src/pages/index.astro', 'baking/index.after.astro.txt'],
+    ['src/components/GifStudioApp.astro', 'gifstudio/GifStudioApp.after.astro.txt'],
+    ['src/scripts/gifStudio.ts', 'gifstudio/gifStudio.after.ts.txt'],
+    ['src/components/BlogCard.astro', 'brainage04/BlogCard.after.astro.txt'],
+    ['src/layouts/BlogPostLayout.astro', 'brainage04/BlogPostLayout.after.astro.txt'],
+    ['src/content/blog/my-first-blog.md', 'brainage04/my-first-blog.after.md.txt'],
+    ['src/content/blog/my-second-blog.md', 'brainage04/my-second-blog.after.md.txt'],
+    ['src/content/blog/my-third-blog.md', 'brainage04/my-third-blog.after.md.txt'],
+    ['src/pages/index.astro', 'kashiilol/pages_index.astro.after.txt'],
+  ])('passes the fixed %s (%s)', (name, path) => {
+    expect(found(name, path)).toEqual([]);
+  });
+
+  it('shows the kashiilol fix branch drops the steps and still repeats one button label', () => {
+    expect(ruleSet('src/pages/commissions/index.astro', 'kashiilol/pages_commissions_index.astro.after.txt')).toEqual([
+      'repeated-label',
+    ]);
+  });
+
+  it('keeps the Woolworths pack note, which states a consequence', () => {
+    const rounded = '<StatCard label="Basket estimate" note="Rounds up to whole Woolworths packs." />';
+    expect(rules('src/pages/a.astro', rounded)).toEqual([]);
+  });
+
+  it('allows the real shell footer and flags a linked credit', () => {
+    const footer = readFileSync(join(import.meta.dirname, '../components/SiteFooter.astro'), 'utf8');
+    expect(rules('src/components/SiteFooter.astro', footer)).toEqual([]);
+    expect(rules('src/components/Footer.astro', '<p>Built with <a href="https://astro.build">Astro</a></p>')).toEqual([
+      'made-with',
+    ]);
+    expect(rules('src/components/Footer.astro', '<p>Made with <a href="x">Hugo</a> by me</p>')).toEqual(['made-with']);
+  });
+});
+
+describe('css values', () => {
+  const mono = 'font: 1rem var(--font-mono); text-transform: uppercase;';
+  it('reads the letter-spacing value, not its position', () => {
+    expect(rules('s.css', `.a { ${mono} letter-spacing: 0; }`)).toEqual([]);
+    expect(rules('s.css', `.a { ${mono} letter-spacing: normal; }`)).toEqual([]);
+    expect(rules('s.css', `.a{${mono}letter-spacing:0.08em}`)).toEqual(['uppercase-label']);
+    expect(rules('s.css', `.a { ${mono} letter-spacing:  0.08em; }`)).toEqual(['uppercase-label']);
+  });
+
+  it('leaves uppercase labels for a value alone', () => {
+    expect(rules('s.css', `dt { ${mono} letter-spacing: 0.08em; }`)).toEqual([]);
+  });
+});
+
+describe('captions beyond a bare paragraph under a heading', () => {
+  it('reads a paragraph with an expression and a hint under a label', () => {
+    expect(rules('a.astro', '<h2>Batches</h2><p>{count} batches</p>')).toEqual(['restated-caption']);
+    expect(
+      rules(
+        'a.astro',
+        '<label for="b"><span>Batches</span><input id="b" /></label>\n<small>Enter any unsigned decimal batch count.</small>',
+      ),
+    ).toEqual(['restated-caption']);
+    expect(rules('a.astro', '<h2>Batches</h2><p>{note}</p>')).toEqual([]);
   });
 });

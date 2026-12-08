@@ -1,0 +1,53 @@
+---
+import SiteLayout from '@brainage04/astro-shell/components/SiteLayout.astro';
+import { withBase } from '@brainage04/astro-shell/withBase';
+import { recipes } from '../data/recipes';
+
+const shoppingHref = withBase('/shopping-list/');
+const bakingRecipes = recipes.filter((recipe) => recipe.group === 'baking');
+const mealRecipes = recipes.filter((recipe) => recipe.group === 'meals');
+---
+
+<SiteLayout
+  description="Recipe calculators for cookies and brownies with Woolworths cost estimates, protein ice cream, iced coffee, butter chicken and bolognese meals with live nutrition."
+>
+  <div class="recipes-home">
+    <h1 class="sr-only">BakingCookingRecipes</h1>
+
+    <section class="home-section" aria-labelledby="recipes-title">
+      <h2 id="recipes-title">Recipes</h2>
+      <div class="recipe-grid">
+        {
+          bakingRecipes.map((recipe) => (
+            <a class="recipe-card" href={withBase(`/${recipe.slug}/`)}>
+              <h3>{recipe.cardTitle}</h3>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="home-section" aria-labelledby="meals-title">
+      <h2 id="meals-title">Meals</h2>
+      <div class="recipe-grid">
+        {
+          mealRecipes.map((recipe) => (
+            <a class="recipe-card" href={withBase(`/${recipe.slug}/`)}>
+              <h3>{recipe.cardTitle}</h3>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="home-section" aria-labelledby="shopping-title">
+      <h2 id="shopping-title">Combined shopping list</h2>
+      <div class="recipe-grid">
+        <a class="recipe-card shopping-card" href={shoppingHref}>
+          <h3>Open combined shopping list</h3>
+          <span>Combine recipe ingredients</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</SiteLayout>

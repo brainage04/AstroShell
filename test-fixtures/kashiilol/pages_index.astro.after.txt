@@ -1,0 +1,92 @@
+---
+import ProfileCard from '@brainage04/astro-shell/components/ProfileCard.astro';
+import SiteLayout from '@brainage04/astro-shell/components/SiteLayout.astro';
+import { withBase } from '@brainage04/astro-shell/withBase';
+import TrackCard from '../components/TrackCard.astro';
+import { socials } from '../data/socials';
+import { tracks } from '../data/tracks';
+
+const featuredTracks = tracks.filter((track) => track.featured).slice(0, 3);
+---
+
+<SiteLayout>
+  <div class="site-stack home-stack">
+    <ProfileCard name="kashii" avatar="/pfp.webp" avatarAlt="kashii's Discord profile artwork" socials={socials}>
+      <p class="lead">I make electronic dance and pop music from Brisbane, Queensland, Australia.</p>
+      <p class="availability">Open for commissions</p>
+      <div class="hero-actions">
+        <a class="action-button" href={withBase('/projects/')}>Listen to tracks</a>
+        <a class="action-button action-button--ghost" href={withBase('/commissions/')}>Book a commission</a>
+      </div>
+    </ProfileCard>
+
+    <section aria-labelledby="featured-title">
+      <div class="section-heading">
+        <h2 id="featured-title">Recent tracks</h2>
+        <a href={withBase('/projects/')}>View all tracks</a>
+      </div>
+      <div class="track-grid">
+        {featuredTracks.map((track, index) => <TrackCard track={track} index={index} priority={index === 0} />)}
+      </div>
+    </section>
+  </div>
+</SiteLayout>
+
+<style>
+  .home-stack {
+    gap: clamp(2rem, 5vw, 4rem);
+  }
+
+  .home-stack :global(.profile-card) {
+    --profile-avatar-column: minmax(7rem, 11rem);
+    --profile-gap: clamp(1.5rem, 5vw, 3rem);
+    --profile-background:
+      linear-gradient(110deg, color-mix(in srgb, var(--accent-secondary) 9%, transparent), transparent 52%),
+      var(--surface-raised);
+    --profile-copy-gap: 0.75rem;
+    --profile-name-gap: 0.55rem 1.2rem;
+    --profile-name-size: clamp(2.1rem, 5vw, 3.6rem);
+    --profile-name-leading: 0.92;
+    --profile-name-tracking: -0.06em;
+    --profile-socials-offset: 0;
+  }
+
+  .lead {
+    max-width: 58ch;
+    margin: 0;
+    color: var(--foreground1);
+    font-size: clamp(1rem, 1.5vw, 1.12rem);
+  }
+
+  .availability {
+    margin: 0;
+    color: var(--accent-primary);
+    font-weight: 700;
+  }
+
+  .hero-actions {
+    padding-block-start: 0.35rem;
+  }
+
+  @media (max-width: 700px) {
+    .hero-actions {
+      justify-content: center;
+    }
+
+    .lead {
+      margin-inline: auto;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .home-stack {
+      gap: 2.25rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .hero-actions > a {
+      flex: 1 1 100%;
+    }
+  }
+</style>
