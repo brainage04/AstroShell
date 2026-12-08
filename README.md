@@ -178,6 +178,26 @@ export { default } from '@brainage04/astro-shell/prettier';
 
 The shell depends on `@eslint/js`, `eslint-plugin-astro`, `typescript-eslint` and `prettier-plugin-astro`; sites keep `eslint`, `prettier`, `typescript`, `@astrojs/check`, `astro` and (if used) `vitest`.
 
+## Copy lint
+
+`astro-shell-copy-lint` scans `src/` (`.astro`, `.css`, `.md`, `.mdx`, `.ts`, `.js`, `.mjs`, test files skipped) for interface copy that should not exist, and exits 1 with `file:line rule: message` per finding. Run it next to ESLint so the sites' CI runs it through `npm run lint`:
+
+```json
+{ "scripts": { "lint": "eslint . --max-warnings=0 && astro-shell-copy-lint" } }
+```
+
+| rule               | flags                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `restated-caption` | a `<p>` straight under a heading, or a content `description:` under its `title:`, whose words are the heading's own plus filler ("The requested page could not be found" under "Page not found") |
+| `eyebrow`          | an `eyebrow`, `kicker` or `overline` class, or a `// TEXT` or `01 - TEXT` row in markup                                                                                                          |
+| `uppercase-label`  | a CSS rule with uppercase text, letter-spacing and a monospace font                                                                                                                              |
+| `numbered-step`    | `<strong>01</strong>`-style labels, or a `step-number` or `track-index` class                                                                                                                    |
+| `glow-dot`         | a round element with a `0 0 <blur>` shadow, or a pulse, blink or glow animation                                                                                                                  |
+| `made-with`        | "Built with Astro", "Powered by Hugo" and the like. `Made with Astro + WebTUI by <owner>` (the shell footer) is allowed                                                                          |
+| `source-note`      | "Titles link to the source code on GitHub. Projects without a link are closed source." style boilerplate                                                                                         |
+
+A finding that is intended goes in `copy-lint.allow.json` at the project root, as `[{ "file", "rule", "text", "reason" }]` where `text` is the finding's text as printed. Every field is required, and an entry that no longer matches a finding is reported as `stale-allow`. `lintText(file, text)` and `lintProject(root)` are exported from `@brainage04/astro-shell/copy-lint`.
+
 ## Reusable workflows
 
 ```yaml
