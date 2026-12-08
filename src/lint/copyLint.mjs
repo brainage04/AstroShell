@@ -423,25 +423,24 @@ export function lintText(file, text) {
 
   const isMarkup = extension === '.astro' || extension === '.md' || extension === '.mdx';
   const rendered = isMarkup ? blank(text, /<[^>]*>/g) : text;
-  const found = [
-    ...matchAll(
-      file,
-      rendered,
-      'made-with',
-      MADE_WITH,
-      'A "made with" credit names the build stack. Only the shell footer credit is allowed.',
-      (match) => {
-        ALLOWED_FOOTER.lastIndex = match.index;
-        return file.split('/').pop() === FOOTER_FILE && ALLOWED_FOOTER.test(rendered);
-      },
-    ),
-    ...matchAll(file, rendered, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),
-  ];
-
-  if (extension === '.md' || extension === '.mdx') found.push(...lintContentFrontMatter(file, text));
-  else {
+  const found = [];
+  if (extension === '.md' || extension === '.mdx') {
+    found.push(...lintContentFrontMatter(file, text));
+  } else {
     const copy = blank(rendered, CODE_COMMENT);
     found.push(
+      ...matchAll(
+        file,
+        copy,
+        'made-with',
+        MADE_WITH,
+        'A "made with" credit names the build stack. Only the shell footer credit is allowed.',
+        (match) => {
+          ALLOWED_FOOTER.lastIndex = match.index;
+          return file.split('/').pop() === FOOTER_FILE && ALLOWED_FOOTER.test(copy);
+        },
+      ),
+      ...matchAll(file, copy, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),
       ...matchAll(file, copy, 'state-narration', STATE_NARRATION, 'Narrates the app state. Show nothing instead.'),
     );
   }

@@ -379,6 +379,13 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(rules('src/pages/a.astro', '<StatCard label="Cost" note="Per batch" />')).toEqual([]);
   });
 
+  it('reads credits and source notes in component markup only, not in prose or code comments', () => {
+    expect(rules('src/content/blog/a.md', 'This site is built with Astro.\n')).toEqual([]);
+    expect(rules('src/content/blog/a.mdx', 'Titles link to the source code on GitHub.')).toEqual([]);
+    expect(rules('src/scripts/a.ts', '// built with Astro, source code on GitHub\nconst x = 1;')).toEqual([]);
+    expect(rules('src/pages/a.astro', '<p>This site is built with Astro</p>')).toEqual(['made-with']);
+  });
+
   it('reads computation notes only on stat tiles', () => {
     const card = (props: string) => rules('src/pages/a.astro', `<Card ${props} />`);
     expect(card('title="Recipes" note="Showing results for the selected category."')).toEqual([]);
