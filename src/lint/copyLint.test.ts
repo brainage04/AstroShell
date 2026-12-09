@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { lintProject, lintText } from './copyLint.mjs';
 
 const SECOND_LINE = 2;
+const MARKUP_LINE = 7;
 const ONE = 1;
 const RECIPE_PAGE_NOTES = 4;
 const DOT_CSS = `  .availability span {
@@ -345,14 +346,25 @@ describe('round 3', () => {
 });
 
 describe('the Baking stat notes PR 34 removed, one by one', () => {
-  const recipePage = `<StatCard label={massLabel} valueId="mass" value="1g" note={recipe.massDescription} />
-<StatCard label="Calories / batch" valueId="cal" note={recipe.unavailableNutritionNote} />
-<StatCard label="Servings" valueId="servings" note={\`${'$'}{recipe.servingsPerBatch} ${'$'}{recipe.servingPlural} per batch.\`} />
-<StatCard label="Calories" valueId="cal-s" note={\`Calories per batch ÷ ${'$'}{recipe.servingsPerBatch} ${'$'}{recipe.servingPlural}.\`} />
-<StatCard label="Macros / batch" valueId="mac" note={\`Protein / carbs / fat. ${'$'}{recipe.unavailableNutritionNote}\`} />
-<StatCard label="Macros" valueId="mac-s" note={\`Per ${'$'}{recipe.servingSingular}, using ${'$'}{recipe.servingsPerBatch} ${'$'}{recipe.servingPlural} per batch.\`} />
-<StatCard label="Used ingredient cost" valueId="used" note="Proportional cost for the selected batch count." />
-<StatCard label="Basket estimate" valueId="basket" note="Rounds up to whole Woolworths packs." />`;
+  const card = (label: string, note?: string) =>
+    `<StatCard label="${label}" valueId="v"${note === undefined ? '' : ` note=${note}`} />`;
+  const kept = [
+    card('{massLabel}', '{recipe.massDescription}'),
+    card('Calories / batch', '{recipe.unavailableNutritionNote}'),
+    card('Macros / batch', '{`Protein / carbs / fat. ${recipe.unavailableNutritionNote}`}'),
+    card('Basket estimate', '"Rounds up to whole Woolworths packs."'),
+  ];
+  const removed = [
+    card('Servings', '{`${recipe.servingsPerBatch} ${recipe.servingPlural} per batch.`}'),
+    card('Calories', '{`Calories per batch ÷ ${recipe.servingsPerBatch} ${recipe.servingPlural}.`}'),
+    card(
+      'Macros',
+      '{`Per ${recipe.servingSingular}, using ${recipe.servingsPerBatch} ${recipe.servingPlural} per batch.`}',
+    ),
+    card('Used ingredient cost', '"Proportional cost for the selected batch count."'),
+  ];
+  const recipePage = [...kept, ...removed].join('\n');
+  const fixedRecipePage = [...kept, ...removed.map((c) => c.replace(/ note=.*? \/>$/, ' />'))].join('\n');
   const shoppingList = `<StatCard label="Used ingredient cost" valueId="used" note="Proportional cost across the selected recipes." />
 <StatCard label="Basket estimate" valueId="basket" note="Rounds combined quantities up to whole Woolworths packs." />`;
   const recipe = lintText('src/components/RecipePage.astro', recipePage);
@@ -372,6 +384,10 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(found.filter((f) => f.rule === 'computation-note').map((f) => f.text)).toContain(note);
   });
 
+  it('passes the cleaned recipe page with the kept notes, whatever the rule', () => {
+    expect(rules('src/components/RecipePage.astro', fixedRecipePage)).toEqual([]);
+  });
+
   it('flags nothing else on those stat cards, and keeps the Woolworths pack notes', () => {
     expect(recipe.filter((f) => f.rule === 'computation-note')).toHaveLength(RECIPE_PAGE_NOTES);
     expect(shopping.filter((f) => f.rule === 'computation-note')).toHaveLength(ONE);
@@ -389,6 +405,16 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(rules('src/content/blog/a.mdx', 'Titles link to the source code on GitHub.')).toEqual([]);
     expect(rules('src/scripts/a.ts', '// built with Astro, source code on GitHub\nconst x = 1;')).toEqual([]);
     expect(rules('src/pages/a.astro', '<p>This site is built with Astro</p>')).toEqual(['made-with']);
+  });
+
+  it('flags a component note that restates its label', () => {
+    expect(rules('src/pages/a.astro', '<StatCard label="Cost" note="The cost" />')).toEqual(['restated-caption']);
+  });
+
+  it('numbers lines after frontmatter and ignores script and frontmatter text', () => {
+    const page =
+      '---\nconst eyebrow = "// STATUS";\n---\n<script>\nel.className = "eyebrow";\n</script>\n<p class="eyebrow">x</p>';
+    expect(lintText('src/pages/a.astro', page).map((f) => [f.rule, f.line])).toEqual([['eyebrow', MARKUP_LINE]]);
   });
 
   it('reads computation notes only on stat tiles', () => {
