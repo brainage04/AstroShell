@@ -1,4 +1,7 @@
-/* Rose and lilac, light and dark: a blush page with deep lilac and rose accents, or a near-black plum. */
+/*
+ * Rose and lilac, light and dark: a blush page with deep lilac and rose accents, or a near-black plum.
+ * The lilac accent is taken from Thomas's profile picture on purpose, to match the sites to it.
+ */
 html:root {
   --background0: light-dark(#fbf5f8, #171218);
   --background1: light-dark(#f4e9f0, #201820);

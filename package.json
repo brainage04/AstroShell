@@ -21,6 +21,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "bin": {
+    "astro-shell-copy-lint": "./src/lint/cli.mjs"
+  },
   "files": [
     "src",
     "!src/**/*.test.ts"
@@ -52,7 +55,11 @@
       "types": "./src/presets/prettier.d.mts",
       "default": "./src/presets/prettier.mjs"
     },
-    "./tsconfig.json": "./src/presets/tsconfig.json"
+    "./tsconfig.json": "./src/presets/tsconfig.json",
+    "./copy-lint": {
+      "types": "./src/lint/copyLint.d.ts",
+      "default": "./src/lint/copyLint.mjs"
+    }
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
@@ -66,6 +73,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
+    "@types/node": "^24.19.4",
     "@webtui/css": "0.1.10",
     "astro": "7.4.14",
     "eslint": "10.9.1",
