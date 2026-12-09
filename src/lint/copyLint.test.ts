@@ -256,7 +256,8 @@ describe('pre-fix copy from the sites, and its fix', () => {
   });
 
   it('flags the batch hint text itself', () => {
-    const hint = lintText(cases[0].file, cases[0].before).filter((f) => f.rule === 'restated-caption');
+    const [batchHint] = cases;
+    const hint = lintText(batchHint.file, batchHint.before).filter((f) => f.rule === 'restated-caption');
     expect(hint.map((f) => f.text)).toEqual(['Enter any unsigned decimal batch count.']);
   });
 
