@@ -412,8 +412,8 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
   });
 
   it('numbers lines after frontmatter and ignores script and frontmatter text', () => {
-    const page =
-      '---\nconst eyebrow = "// STATUS";\n---\n<script>\nel.className = "eyebrow";\n</script>\n<p class="eyebrow">x</p>';
+    const trigger = "'<span>// STATUS</span>'";
+    const page = `---\nconst html = ${trigger};\n---\n<script>\nel.innerHTML = ${trigger};\n</script>\n<p class="eyebrow">x</p>`;
     expect(lintText('src/pages/a.astro', page).map((f) => [f.rule, f.line])).toEqual([['eyebrow', MARKUP_LINE]]);
   });
 
