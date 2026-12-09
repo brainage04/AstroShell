@@ -1,6 +1,0 @@
-// GifStudio@caa0a45^ src/scripts/gifStudio.ts lines 180-184
-
-  if (!overlayFile) {
-    setSelectedFileText(selectedFile, 'No file selected.');
-    overlayPreview.hidden = true;
-    stageOverlay.hidden = true;

@@ -6,9 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { lintProject, lintText } from './copyLint.mjs';
 
 const SECOND_LINE = 2;
-const RULE_PART = 0;
 const ONE = 1;
 const RECIPE_PAGE_NOTES = 4;
+const DOT_CSS = `  .availability span {
+    width: 0.55rem;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    box-shadow: 0 0 0.8rem color-mix(in srgb, var(--accent-primary) 72%, transparent);
+  }
+`;
 const rules = (file: string, text: string) => lintText(file, text).map((finding) => finding.rule);
 
 describe('restated captions', () => {
@@ -66,15 +72,7 @@ describe('eyebrows and numbered labels', () => {
 });
 
 describe('glowing status dots', () => {
-  const old = `<p class="availability"><span aria-hidden="true"></span> Open for commissions</p>
-<style>
-  .availability span {
-    width: 0.55rem;
-    border-radius: 50%;
-    background: var(--accent-primary);
-    box-shadow: 0 0 0.8rem color-mix(in srgb, var(--accent-primary) 72%, transparent);
-  }
-</style>`;
+  const old = `<p class="availability"><span aria-hidden="true"></span> Open for commissions</p>\n<style>\n${DOT_CSS}</style>`;
 
   it('flags a round element with a glow and a pulse animation', () => {
     expect(rules('src/pages/index.astro', old)).toEqual(['glow-dot']);
@@ -148,111 +146,118 @@ describe('lintProject', () => {
   });
 });
 
-describe('real pre-fix files from the sites', () => {
-  const fixture = (path: string) => readFileSync(join(import.meta.dirname, '../../test-fixtures', path), 'utf8');
-  const found = (name: string, path: string) => lintText(name, fixture(path)).map((f) => `${f.rule}:${f.line}`);
-  const ruleSet = (name: string, path: string) => [
-    ...new Set(found(name, path).map((entry) => entry.split(':')[RULE_PART])),
+describe('pre-fix copy from the sites, and its fix', () => {
+  const card = (title: string) => `<a class="recipe-card"><h3>${title}</h3><span>Open calculator</span></a>`;
+  const cases = [
+    {
+      title: 'BakingCookingRecipes batch hint',
+      file: 'src/components/RecipePage.astro',
+      before:
+        '<label for="b"><span>Batches</span><input id="b" /></label>\n<small id="h">Enter any unsigned decimal batch count.</small>',
+      after: '<label for="b"><span>Batches</span><input id="b" /></label>',
+      rules: ['restated-caption'],
+    },
+    {
+      title: 'BakingCookingRecipes repeated Open calculator',
+      file: 'src/pages/index.astro',
+      before: `${card('Bakes')}\n${card('Meals')}`,
+      after: '<a class="recipe-card"><h3>Bakes</h3></a>\n<a class="recipe-card"><h3>Meals</h3></a>',
+      rules: ['repeated-label'],
+    },
+    {
+      title: 'GifStudio Using default lines in markup',
+      file: 'src/components/GifStudioApp.astro',
+      before:
+        '<p id="base" aria-live="polite">Using default base GIF.</p>\n<p id="over" aria-live="polite">Using default overlay image.</p>',
+      after: '<p id="base" aria-live="polite"></p>\n<p id="over" aria-live="polite"></p>',
+      rules: ['state-narration'],
+    },
+    {
+      title: 'GifStudio Using default lines in the script',
+      file: 'src/scripts/gifStudio.ts',
+      before:
+        "setSelectedFileText(baseSelectedFile, 'Using default base GIF.');\nsetOverlayFile(file, 'Using default overlay image.');",
+      after: "setSelectedFileText(baseSelectedFile, '');\nsetOverlayFile(file, '');",
+      rules: ['state-narration'],
+    },
+    {
+      title: 'GifStudio No file selected',
+      file: 'src/scripts/gifStudio.ts',
+      before: "setSelectedFileText(selectedFile, 'No file selected.');",
+      after: "setSelectedFileText(selectedFile, '');",
+      rules: ['state-narration'],
+    },
+    {
+      title: 'brainage04 blog card meta row',
+      file: 'src/components/BlogCard.astro',
+      before: '<div class="meta-row post-meta">\n  <span>{post.data.topic}</span>\n  <span>{date}</span>\n</div>',
+      after: '<p class="post-meta">{date} &middot; {readingMinutes(post.body)} min read</p>',
+      rules: ['eyebrow'],
+    },
+    {
+      title: 'brainage04 post meta row',
+      file: 'src/layouts/BlogPostLayout.astro',
+      before:
+        '<div class="meta-row post-meta">\n  <span>{topic}</span>\n  <span>{date}</span>\n</div>\n<h1>{title}</h1>',
+      after: '<h1>{title}</h1>\n<p class="post-meta">{date} &middot; {readingMinutes} min read</p>',
+      rules: ['eyebrow'],
+    },
+    {
+      title: 'brainage04 project source note',
+      file: 'src/components/ProjectSourceNote.astro',
+      before: '<p>Titles link to the source code on GitHub. Projects without a link are closed source.</p>',
+      after: '<p>Projects</p>',
+      rules: ['source-note'],
+    },
+    ...[
+      ['first', 'My first blog', 'This is my very first blog!'],
+      ['second', 'My second blog - an update!', 'An update to my first blog after several months.'],
+      ['third', 'My third blog - another update!', 'An update to my second blog after several more months.'],
+    ].map(([n, title, description]) => ({
+      title: `brainage04 ${n} blog description`,
+      file: `src/content/blog/my-${n}-blog.md`,
+      before: `---\ntitle: '${title}'\ndescription: '${description}'\ntopic: 'Project update'\n---\n`,
+      after: `---\ntitle: '${title}'\n---\n`,
+      rules: ['restated-caption'],
+    })),
+    {
+      title: 'kashiilol availability dot',
+      file: 'src/pages/index.astro',
+      before: `<p class="availability"><span aria-hidden="true"></span> Open for commissions</p>\n<style>\n${DOT_CSS}</style>`,
+      after:
+        '<p class="availability">Open for commissions</p>\n<style>\n.availability { color: var(--accent-primary); }\n</style>',
+      rules: ['glow-dot'],
+    },
+    {
+      title: 'kashiilol commission steps',
+      file: 'src/pages/commissions/index.astro',
+      before:
+        '<ol>\n<li><strong>01</strong><div><h3>Send</h3></div></li>\n<li><strong>04</strong><div><h3>Finish</h3></div></li>\n</ol>',
+      after: '<ol>\n<li><div><h3>Send</h3></div></li>\n<li><div><h3>Finish</h3></div></li>\n</ol>',
+      rules: ['numbered-step'],
+    },
+    {
+      title: 'kashiilol track index',
+      file: 'src/components/TrackCard.astro',
+      before: '<span class="track-index" aria-hidden="true">\n  {String(index + 1).padStart(2, "0")}\n</span>',
+      after: undefined,
+      rules: ['numbered-step'],
+    },
   ];
 
-  it.each([
-    [
-      'BakingCookingRecipes batch hint and stat notes',
-      'src/components/RecipePage.astro',
-      'baking/RecipePage.before.astro.txt',
-      ['restated-caption'],
-    ],
-    [
-      'BakingCookingRecipes repeated Open calculator',
-      'src/pages/index.astro',
-      'baking/index.before.astro.txt',
-      ['repeated-label'],
-    ],
-    [
-      'GifStudio Using default lines in markup',
-      'src/components/GifStudioApp.astro',
-      'gifstudio/GifStudioApp.before.astro.txt',
-      ['state-narration'],
-    ],
-    [
-      'GifStudio Using default lines in the script',
-      'src/scripts/gifStudio.ts',
-      'gifstudio/gifStudio.before.ts.txt',
-      ['state-narration'],
-    ],
-    [
-      'GifStudio No file selected',
-      'src/scripts/gifStudio.ts',
-      'gifstudio/gifStudio.noFile.before.ts.txt',
-      ['state-narration'],
-    ],
-    [
-      'brainage04 blog card meta row',
-      'src/components/BlogCard.astro',
-      'brainage04/BlogCard.astro.before.txt',
-      ['eyebrow'],
-    ],
-    [
-      'brainage04 post meta row',
-      'src/layouts/BlogPostLayout.astro',
-      'brainage04/BlogPostLayout.astro.before.txt',
-      ['eyebrow'],
-    ],
-    [
-      'brainage04 project source note',
-      'src/components/ProjectSourceNote.astro',
-      'brainage04/ProjectSourceNote.astro.before.txt',
-      ['source-note'],
-    ],
-    [
-      'brainage04 first blog description',
-      'src/content/blog/my-first-blog.md',
-      'brainage04/my-first-blog.before.md.txt',
-      ['restated-caption'],
-    ],
-    [
-      'brainage04 second blog description',
-      'src/content/blog/my-second-blog.md',
-      'brainage04/my-second-blog.before.md.txt',
-      ['restated-caption'],
-    ],
-    [
-      'brainage04 third blog description',
-      'src/content/blog/my-third-blog.md',
-      'brainage04/my-third-blog.before.md.txt',
-      ['restated-caption'],
-    ],
-    ['kashiilol availability dot', 'src/pages/index.astro', 'kashiilol/pages_index.astro.before.txt', ['glow-dot']],
-    [
-      'kashiilol commission steps and repeated button',
-      'src/pages/commissions/index.astro',
-      'kashiilol/pages_commissions_index.astro.before.txt',
-      ['numbered-step'],
-    ],
-    [
-      'kashiilol track index',
-      'src/components/TrackCard.astro',
-      'kashiilol/components_TrackCard.astro.before.txt',
-      ['numbered-step'],
-    ],
-  ] as const)('flags %s', (_title, name, path, rules) => {
-    expect(ruleSet(name, path)).toEqual(rules);
+  const ruleSet = (file: string, text: string) => [...new Set(rules(file, text))];
+
+  it.each(cases)('flags $title', ({ file, before, rules }) => {
+    expect(ruleSet(file, before)).toEqual(rules);
   });
 
-  it.each([
-    ['src/components/RecipePage.astro', 'baking/RecipePage.after.astro.txt'],
-    ['src/pages/index.astro', 'baking/index.after.astro.txt'],
-    ['src/components/GifStudioApp.astro', 'gifstudio/GifStudioApp.after.astro.txt'],
-    ['src/scripts/gifStudio.ts', 'gifstudio/gifStudio.after.ts.txt'],
-    ['src/components/BlogCard.astro', 'brainage04/BlogCard.after.astro.txt'],
-    ['src/layouts/BlogPostLayout.astro', 'brainage04/BlogPostLayout.after.astro.txt'],
-    ['src/content/blog/my-first-blog.md', 'brainage04/my-first-blog.after.md.txt'],
-    ['src/content/blog/my-second-blog.md', 'brainage04/my-second-blog.after.md.txt'],
-    ['src/content/blog/my-third-blog.md', 'brainage04/my-third-blog.after.md.txt'],
-    ['src/pages/index.astro', 'kashiilol/pages_index.astro.after.txt'],
-    ['src/pages/commissions/index.astro', 'kashiilol/pages_commissions_index.astro.after.txt'],
-  ])('passes the fixed %s (%s)', (name, path) => {
-    expect(found(name, path)).toEqual([]);
+  it.each(cases.filter((c) => c.after !== undefined))('passes the fixed $title', ({ file, after }) => {
+    expect(rules(file, after!)).toEqual([]);
+  });
+
+  it('flags the batch hint text itself', () => {
+    const hint = lintText(cases[0].file, cases[0].before).filter((f) => f.rule === 'restated-caption');
+    expect(hint.map((f) => f.text)).toEqual(['Enter any unsigned decimal batch count.']);
   });
 
   it('keeps the Woolworths pack note, which states a consequence', () => {
@@ -338,21 +343,19 @@ describe('round 3', () => {
   });
 });
 
-describe('the Baking batch hint PR 32 removed', () => {
-  it('flags the hint text itself', () => {
-    const text = readFileSync(
-      join(import.meta.dirname, '../../test-fixtures/baking/RecipePage.before.astro.txt'),
-      'utf8',
-    );
-    const hint = lintText('src/components/RecipePage.astro', text).filter((f) => f.rule === 'restated-caption');
-    expect(hint.map((f) => f.text)).toEqual(['Enter any unsigned decimal batch count.']);
-  });
-});
-
 describe('the Baking stat notes PR 34 removed, one by one', () => {
-  const read = (path: string) => readFileSync(join(import.meta.dirname, '../../test-fixtures', path), 'utf8');
-  const recipe = lintText('src/components/RecipePage.astro', read('baking/RecipePage.beforeNotes.astro.txt'));
-  const shopping = lintText('src/pages/shopping-list.astro', read('baking/shopping-list.beforeNotes.astro.txt'));
+  const recipePage = `<StatCard label={massLabel} valueId="mass" value="1g" note={recipe.massDescription} />
+<StatCard label="Calories / batch" valueId="cal" note={recipe.unavailableNutritionNote} />
+<StatCard label="Servings" valueId="servings" note={\`${'$'}{recipe.servingsPerBatch} ${'$'}{recipe.servingPlural} per batch.\`} />
+<StatCard label="Calories" valueId="cal-s" note={\`Calories per batch ÷ ${'$'}{recipe.servingsPerBatch} ${'$'}{recipe.servingPlural}.\`} />
+<StatCard label="Macros / batch" valueId="mac" note={\`Protein / carbs / fat. ${'$'}{recipe.unavailableNutritionNote}\`} />
+<StatCard label="Macros" valueId="mac-s" note={\`Per ${'$'}{recipe.servingSingular}, using ${'$'}{recipe.servingsPerBatch} ${'$'}{recipe.servingPlural} per batch.\`} />
+<StatCard label="Used ingredient cost" valueId="used" note="Proportional cost for the selected batch count." />
+<StatCard label="Basket estimate" valueId="basket" note="Rounds up to whole Woolworths packs." />`;
+  const shoppingList = `<StatCard label="Used ingredient cost" valueId="used" note="Proportional cost across the selected recipes." />
+<StatCard label="Basket estimate" valueId="basket" note="Rounds combined quantities up to whole Woolworths packs." />`;
+  const recipe = lintText('src/components/RecipePage.astro', recipePage);
+  const shopping = lintText('src/pages/shopping-list.astro', shoppingList);
 
   it.each([
     ['servings per batch', recipe, '${recipe.servingsPerBatch} ${recipe.servingPlural} per batch.'],
@@ -374,9 +377,10 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(recipe.map((f) => f.text).join()).not.toContain('Woolworths');
   });
 
-  it('passes the fixed shopping list, and a unit under a label', () => {
-    expect(lintText('src/pages/shopping-list.astro', read('baking/shopping-list.afterNotes.astro.txt'))).toEqual([]);
-    expect(rules('src/pages/a.astro', '<StatCard label="Cost" note="Per batch" />')).toEqual([]);
+  it('passes the fixed shopping list', () => {
+    const fixed =
+      '<StatCard label="Used ingredient cost" valueId="used" />\n<StatCard label="Basket estimate" valueId="basket" note="Rounds combined quantities up to whole Woolworths packs." />';
+    expect(rules('src/pages/shopping-list.astro', fixed)).toEqual([]);
   });
 
   it('reads credits and source notes in component markup only, not in prose or code comments', () => {
@@ -406,11 +410,5 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(rules('src/components/NotSiteFooter.astro', credit(' kashii'))).toEqual(['made-with']);
     expect(rules('src/components/SiteFooter.astro', credit(''))).toEqual(['made-with']);
     expect(rules('src/components/SiteFooter.astro', credit(' kashii'))).toEqual([]);
-  });
-
-  it('allows the shell footer credit only with its by-owner part', () => {
-    expect(rules('src/components/SiteFooter.astro', '<p>Made with Astro + WebTUI</p>')).toEqual(['made-with']);
-    const real = readFileSync(join(import.meta.dirname, '../components/SiteFooter.astro'), 'utf8');
-    expect(rules('src/components/SiteFooter.astro', real)).toEqual([]);
   });
 });

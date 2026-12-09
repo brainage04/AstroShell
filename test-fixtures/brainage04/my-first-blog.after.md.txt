@@ -1,6 +1,0 @@
----
-title: 'My first blog'
-pubDate: 2024-10-23T15:33:33+10:00
-slug: '2024/10/23/my-first-blog.html'
----
-<!-- brainage04.github.io@29e9279 src/content/blog/my-first-blog.md lines 1-5 -->

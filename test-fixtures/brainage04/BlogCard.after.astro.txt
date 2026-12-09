@@ -1,9 +1,0 @@
-<!-- brainage04.github.io@29e9279 src/components/BlogCard.astro lines 13-20 -->
----
-
-<article class="blog-card">
-  <h2><a href={withBase(`/blog/${post.data.slug}`)}>{post.data.title}</a></h2>
-  <p class="post-meta">{date} &middot; {readingMinutes(post.body)} min read</p>
-</article>
-
-<style>

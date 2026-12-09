@@ -1,8 +1,0 @@
-<!-- brainage04.github.io@29e9279 src/layouts/BlogPostLayout.astro lines 36-43 -->
-  <article class="blog-article page-sections">
-    <div class="post-body">
-      <header class="post-header">
-        <a class="back-link" href={withBase('/blog/')}>All posts</a>
-        <h1>{title}</h1>
-        <p class="post-meta">{date} &middot; {readingMinutes} min read</p>
-      </header>

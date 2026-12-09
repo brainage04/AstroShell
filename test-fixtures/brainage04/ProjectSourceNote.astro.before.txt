@@ -1,2 +1,0 @@
-<!-- brainage04.github.io@29e9279^ src/components/ProjectSourceNote.astro lines 5-5 -->
-<p class="project-source-note">Titles link to the source code on GitHub. Projects without a link are closed source.</p>

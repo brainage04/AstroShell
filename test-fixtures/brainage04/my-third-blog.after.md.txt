@@ -1,6 +1,0 @@
----
-title: 'My third blog - another update!'
-pubDate: 2026-01-12T04:15:00+10:00
-slug: '2026/01/12/my-third-blog.html'
----
-<!-- brainage04.github.io@29e9279 src/content/blog/my-third-blog.md lines 1-5 -->
