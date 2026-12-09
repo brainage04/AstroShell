@@ -148,15 +148,16 @@ describe('lintProject', () => {
 
 describe('pre-fix copy from the sites, and its fix', () => {
   const card = (title: string) => `<a class="recipe-card"><h3>${title}</h3><span>Open calculator</span></a>`;
+  const batchHint = {
+    title: 'BakingCookingRecipes batch hint',
+    file: 'src/components/RecipePage.astro',
+    before:
+      '<label for="b"><span>Batches</span><input id="b" /></label>\n<small id="h">Enter any unsigned decimal batch count.</small>',
+    after: '<label for="b"><span>Batches</span><input id="b" /></label>',
+    rules: ['restated-caption'],
+  };
   const cases = [
-    {
-      title: 'BakingCookingRecipes batch hint',
-      file: 'src/components/RecipePage.astro',
-      before:
-        '<label for="b"><span>Batches</span><input id="b" /></label>\n<small id="h">Enter any unsigned decimal batch count.</small>',
-      after: '<label for="b"><span>Batches</span><input id="b" /></label>',
-      rules: ['restated-caption'],
-    },
+    batchHint,
     {
       title: 'BakingCookingRecipes repeated Open calculator',
       file: 'src/pages/index.astro',
@@ -256,7 +257,6 @@ describe('pre-fix copy from the sites, and its fix', () => {
   });
 
   it('flags the batch hint text itself', () => {
-    const [batchHint] = cases;
     const hint = lintText(batchHint.file, batchHint.before).filter((f) => f.rule === 'restated-caption');
     expect(hint.map((f) => f.text)).toEqual(['Enter any unsigned decimal batch count.']);
   });
