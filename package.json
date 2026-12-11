@@ -79,6 +79,6 @@
     "eslint": "10.9.1",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "vitest": "5.0.0"
+    "vitest": "5.1.2"
   }
 }
