@@ -7,7 +7,7 @@ description: Verify AstroShell layout titles, navigation and recovery from a mis
 
 ## Doctor
 
-Run `nomad-heavy --status` and `test -x .omp/skills/verify-astroshell/drive && test ! -e verify-proof && test ! -e dist` in a fresh disposable checkout. Require an eligible node with Nix and Node 24. Use a separate checkout for each run. Repeat after errors.
+Run `nomad-heavy --status` and `test -x .omp/skills/verify-astroshell/drive && test ! -e verify-proof` in a fresh disposable checkout. Require an eligible node with Nix and Node 24. Use a separate checkout for each run. Repeat after errors.
 
 ## Launch
 
@@ -30,4 +30,4 @@ Require exit zero and `Verified AstroShell` in the log. Check `Home to Work: Wor
 
 ## Cleanup
 
-The helper closes Chromium and removes its temporary dependencies. Move even partial output with `mv verify-proof "$proof/"`. Check `test -s "$proof"/verify-proof/*.aria` and inspect each image there before discarding the checkout.
+The helper closes Chromium and removes the temporary consumer with its build. Move even partial output with `mv verify-proof "$proof/"`. Check `test -s "$proof"/verify-proof/missing.aria` and inspect `missing.png`. Discard the disposable checkout including its `node_modules`.

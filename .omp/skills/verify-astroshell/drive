@@ -21,8 +21,6 @@ import SiteLayout from '@brainage04/astro-shell/components/SiteLayout.astro';
 PAGE
 sed 's/<SiteLayout>/<SiteLayout title="Work">/; s/Welcome/Examples/' "$sandbox/src/pages/index.astro" > "$sandbox/src/pages/work.astro"
 node_modules/.bin/astro build --root "$sandbox"
-test ! -e dist
-mv "$sandbox/dist" dist
 
 export CHROMIUM_PATH
 a=$(command -v chromium)
@@ -35,7 +33,6 @@ const out = 'verify-proof/';
 (async () => {
   const context = await chromium.launchPersistentContext('', {
     executablePath: process.env.CHROMIUM_PATH, headless: true, chromiumSandbox: true,
-    
   });
   try {
     const page = context.pages()[0];
@@ -48,8 +45,9 @@ const out = 'verify-proof/';
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.origin !== 'http://127.0.0.1') return route.abort();
-      const path = 'dist' + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
-      return fs.existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404, path: 'dist/404.html' });
+      const dist = process.argv[2] + '/dist';
+      const path = dist + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
+      return fs.existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404, path: dist + '/404.html' });
     });
     await page.goto('http://127.0.0.1/');
     console.log('Loaded', await page.title());
