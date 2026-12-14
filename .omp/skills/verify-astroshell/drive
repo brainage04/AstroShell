@@ -23,20 +23,19 @@ sed 's/<SiteLayout>/<SiteLayout title="Work">/; s/Welcome/Examples/' "$sandbox/s
 node_modules/.bin/astro build --root "$sandbox"
 
 export CHROMIUM_PATH
-a=$(command -v chromium)
-CHROMIUM_PATH=$a
+CHROMIUM_PATH=$(command -v chromium)
 node --input-type=commonjs - "$sandbox" <<'NODE'
-const { chromium } = require(process.argv[2] + '/node_modules/playwright-core');
+const { chromium, devices } = require(process.argv[2] + '/node_modules/playwright-core');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const out = 'verify-proof/';
 (async () => {
   const context = await chromium.launchPersistentContext('', {
     executablePath: process.env.CHROMIUM_PATH, headless: true, chromiumSandbox: true,
+    reducedMotion: 'reduce',
   });
   try {
     const page = context.pages()[0];
-    page.setDefaultTimeout(10000);
     const proof = async id => {
       console.log(id, page.url());
       fs.writeFileSync(out + id + '.aria', await page.locator('body').ariaSnapshot());
@@ -62,6 +61,16 @@ const out = 'verify-proof/';
     await proof('missing');
     await page.getByRole('link', { name: 'Return home' }).click();
     await page.getByRole('heading', { name: 'Welcome' }).waitFor();
+    await page.setViewportSize(devices['iPhone 13'].viewport);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const drawer = page.getByRole('dialog');
+    await drawer.waitFor();
+    await proof('navigation');
+    await drawer.getByRole('link', { name: 'Work', exact: true }).click();
+    await page.getByRole('heading', { name: 'Examples' }).waitFor();
+    assert.equal(await page.title(), 'Work | Sample');
+    await drawer.waitFor({ state: 'hidden' });
+    await proof('title');
     console.log('Verified AstroShell');
   } finally {
     await context.close();

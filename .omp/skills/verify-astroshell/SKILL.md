@@ -26,7 +26,7 @@ The helper links this checkout as the consumer package, builds two pages and fol
 
 ## Evidence
 
-Require exit zero and `Verified AstroShell` in the log. Check `Home to Work: Work | Sample`, the `missing` URL and the **Return home** link in `missing.aria` and `missing.png`.
+Require exit zero and `Verified AstroShell` in the log. Check `Home to Work: Work | Sample`, the `missing` URL and the **Return home** link in `missing.aria` and `missing.png`. Compare `navigation.png` with `title.png` for the open phone menu and the resulting **Examples** page.
 
 ## Cleanup
 
