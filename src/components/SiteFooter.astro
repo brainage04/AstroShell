@@ -13,26 +13,34 @@ const { sourceHref, ownerHref, ownerName, creatorHref, creatorName, year = new D
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span class="footer-owner">© {year} <a href={ownerHref} target="_blank" rel="noreferrer">{ownerName}</a></span>
-    <span class="footer-credit">
-      Made with <a href="https://astro.build/" target="_blank" rel="noreferrer">Astro</a> + <a
-        href="https://webtui.ironclad.sh/"
-        target="_blank"
-        rel="noreferrer">WebTUI</a
-      >
-      {
-        creatorHref && creatorName && (
-          <>
-            {' '}
-            by{' '}
-            <a href={creatorHref} target="_blank" rel="noreferrer">
-              {creatorName}
-            </a>
-          </>
-        )
-      }
+    <span class="footer-owner">
+      © {year}{' '}
+      <a href={ownerHref} target="_blank" rel="noreferrer">
+        {ownerName}
+      </a>
     </span>
-    <a class="footer-source" href={sourceHref} target="_blank" rel="noreferrer">Source code</a>
+    <span class="footer-credit">
+      Made with{' '}
+      <a href="https://astro.build/" target="_blank" rel="noreferrer">
+        Astro
+      </a>{' '}
+      +{' '}
+      <a href="https://webtui.ironclad.sh/" target="_blank" rel="noreferrer">
+        WebTUI
+      </a>
+      {creatorHref && creatorName && (
+        <>
+          {' '}
+          by{' '}
+          <a href={creatorHref} target="_blank" rel="noreferrer">
+            {creatorName}
+          </a>
+        </>
+      )}
+    </span>
+    <a class="footer-source" href={sourceHref} target="_blank" rel="noreferrer">
+      Source code
+    </a>
   </div>
 </footer>
 

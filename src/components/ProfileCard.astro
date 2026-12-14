@@ -31,19 +31,17 @@ const { name, avatar, avatarAlt = '', socials } = Astro.props;
     <div class="name-row">
       <h1 id="profile-name">{name}</h1>
       <div class="socials" aria-label="Social links">
-        {
-          socials.map((social) => (
-            <a
-              href={social.external ? social.href : withBase(social.href)}
-              title={social.name}
-              aria-label={social.external ? `${social.name} (opens in new tab)` : social.name}
-              target={social.external ? '_blank' : undefined}
-              rel={social.external ? 'noreferrer' : undefined}
-            >
-              <img src={withBase(social.icon)} alt="" width={social.iconWidth} height={social.iconHeight} />
-            </a>
-          ))
-        }
+        {socials.map((social) => (
+          <a
+            href={social.external ? social.href : withBase(social.href)}
+            title={social.name}
+            aria-label={social.external ? `${social.name} (opens in new tab)` : social.name}
+            target={social.external ? '_blank' : undefined}
+            rel={social.external ? 'noreferrer' : undefined}
+          >
+            <img src={withBase(social.icon)} alt="" width={social.iconWidth} height={social.iconHeight} />
+          </a>
+        ))}
       </div>
     </div>
     <slot />

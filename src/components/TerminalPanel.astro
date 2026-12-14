@@ -11,12 +11,10 @@ const shearAttribute = shear === 'none' ? undefined : shear;
 ---
 
 <section id={id} class:list={['terminal-panel', className]} box-="square" shear-={shearAttribute}>
-  {
-    title && (
-      <div class="panel-header">
-        <h2>{title}</h2>
-      </div>
-    )
-  }
+  {title && (
+    <div class="panel-header">
+      <h2>{title}</h2>
+    </div>
+  )}
   <slot />
 </section>
