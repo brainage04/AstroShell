@@ -104,13 +104,17 @@ const speculationRules = JSON.stringify({
     {imageUrl && <meta name="twitter:image" content={imageUrl} />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     {faviconHref && <link rel="icon" type={faviconType} href={withBase(faviconHref)} />}
-    {preconnectHrefs.map((href) => <link rel="preconnect" href={href} />)}
+    {preconnectHrefs.map((href) => (
+      <link rel="preconnect" href={href} />
+    ))}
     <title>{pageTitle}</title>
     <script type="speculationrules" is:inline set:html={speculationRules} />
     <slot name="head" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
     <SiteHeader
       items={navItems}
       pathname={Astro.url.pathname}

@@ -63,19 +63,25 @@
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
-    "eslint-plugin-astro": "3.1.0",
-    "prettier-plugin-astro": "0.14.1",
+    "eslint-plugin-astro": "3.2.3",
+    "prettier-plugin-astro": "1.1.2",
     "typescript-eslint": "8.75.0"
+  },
+  "overrides": {
+    "@napi-rs/wasm-runtime@1.2.7": {
+      "@emnapi/core": "2.0.0-beta.3",
+      "@emnapi/runtime": "2.0.0-beta.3"
+    }
   },
   "peerDependencies": {
     "@webtui/css": "^0.1.9",
     "astro": "^7.1.5"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.10",
-    "@types/node": "^24.19.4",
+    "@astrojs/check": "0.9.12",
+    "@types/node": "^26.6.12",
     "@webtui/css": "0.1.10",
-    "astro": "7.4.14",
+    "astro": "7.5.0",
     "eslint": "10.17.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",

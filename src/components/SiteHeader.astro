@@ -55,26 +55,30 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
         <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2"></path>
       </svg>
     </button>
-    <a class="site-brand" href={withBase(brandHref)}>{brandLabel ?? title}</a>
+    <a class="site-brand" href={withBase(brandHref)}>
+      {brandLabel ?? title}
+    </a>
     <nav class="nav-links" aria-label="Primary navigation">
-      {
-        links.map((link) => (
-          <a
-            href={link.url}
-            target={link.external ? '_blank' : undefined}
-            rel={link.external ? 'noreferrer' : undefined}
-            aria-current={link.active ? 'page' : undefined}
-            data-active={link.active ? 'true' : undefined}
-            data-pinned={splitNav && link.pinned ? 'true' : undefined}
-          >
-            {link.name}
-          </a>
-        ))
-      }
+      {links.map((link) => (
+        <a
+          href={link.url}
+          target={link.external ? '_blank' : undefined}
+          rel={link.external ? 'noreferrer' : undefined}
+          aria-current={link.active ? 'page' : undefined}
+          data-active={link.active ? 'true' : undefined}
+          data-pinned={splitNav && link.pinned ? 'true' : undefined}
+        >
+          {link.name}
+        </a>
+      ))}
     </nav>
     <button class="icon-button theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" hidden>
       <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
-        <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2"
+        <path
+          d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
         ></path>
       </svg>
       <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
@@ -82,7 +86,8 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
         <path
           d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"
           stroke="currentColor"
-          stroke-width="2"></path>
+          stroke-width="2"
+        ></path>
       </svg>
     </button>
   </div>
@@ -98,29 +103,25 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
           <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2"></path>
         </svg>
       </button>
-      {
-        showDrawerTitle && (
-          <span class="drawer-title" id="site-drawer-title">
-            {title}
-          </span>
-        )
-      }
+      {showDrawerTitle && (
+        <span class="drawer-title" id="site-drawer-title">
+          {title}
+        </span>
+      )}
     </div>
     <nav class="drawer-links" aria-label="Primary navigation">
-      {
-        links.map((link) => (
-          <a
-            href={link.url}
-            target={link.external ? '_blank' : undefined}
-            rel={link.external ? 'noreferrer' : undefined}
-            aria-current={link.active ? 'page' : undefined}
-            data-active={link.active ? 'true' : undefined}
-            data-pinned={splitNav && link.pinned ? 'true' : undefined}
-          >
-            {link.name}
-          </a>
-        ))
-      }
+      {links.map((link) => (
+        <a
+          href={link.url}
+          target={link.external ? '_blank' : undefined}
+          rel={link.external ? 'noreferrer' : undefined}
+          aria-current={link.active ? 'page' : undefined}
+          data-active={link.active ? 'true' : undefined}
+          data-pinned={splitNav && link.pinned ? 'true' : undefined}
+        >
+          {link.name}
+        </a>
+      ))}
     </nav>
   </dialog>
 </header>

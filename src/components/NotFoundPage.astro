@@ -16,14 +16,14 @@ const { message, homeHref = '/', homeLabel = 'Return home', secondaryHref, secon
   <h1 id="not-found-title">Page not found</h1>
   {message && <p>{message}</p>}
   <div class="hero-actions">
-    <a class="action-button" href={withBase(homeHref)}>{homeLabel}</a>
-    {
-      secondaryHref && secondaryLabel && (
-        <a class="action-button action-button--ghost" href={withBase(secondaryHref)}>
-          {secondaryLabel}
-        </a>
-      )
-    }
+    <a class="action-button" href={withBase(homeHref)}>
+      {homeLabel}
+    </a>
+    {secondaryHref && secondaryLabel && (
+      <a class="action-button action-button--ghost" href={withBase(secondaryHref)}>
+        {secondaryLabel}
+      </a>
+    )}
   </div>
 </section>
 
