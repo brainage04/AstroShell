@@ -142,9 +142,42 @@ li {
   text-wrap: pretty;
 }
 
-ul,
-ol {
+.bare-url,
+.bare-url > span {
+  overflow-wrap: break-word;
+}
+
+.url-group {
+  white-space: nowrap;
+}
+
+.bare-url > span {
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+  text-decoration: inherit;
+}
+
+ul {
   padding-inline-start: 2ch;
+}
+
+ul:where(:not([marker-])) {
+  list-style: '- ' outside;
+}
+
+ul:where(:not([marker-])) > li::before {
+  content: none;
+}
+
+ol {
+  list-style-position: outside;
+  padding-inline-start: 3ch;
+}
+
+ol:where(:has(> li:nth-child(10))) {
+  padding-inline-start: 4ch;
 }
 
 button,
@@ -160,7 +193,7 @@ input[type='number'] {
   border: 1px solid var(--control-border);
   background: var(--control-bg);
   color: var(--foreground0);
-  padding: 0.6rem 0.7rem;
+  padding: 0.6rem;
 }
 
 input[type='number']:user-invalid {
@@ -180,7 +213,7 @@ hr,
   inset-block-start: 0.5rem;
   inset-inline-start: 0.5rem;
   transform: translateY(-150%);
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem;
   background: var(--background0);
   color: var(--foreground0);
   border: 1px solid var(--foreground0);
@@ -188,6 +221,15 @@ hr,
 
 .skip-link:focus {
   transform: translateY(0);
+}
+
+@media (pointer: coarse) {
+  .skip-link,
+  summary,
+  label:has(input[type='checkbox'], input[type='radio']) {
+    min-block-size: var(--control-height);
+    align-content: center;
+  }
 }
 
 .site-badge {
@@ -238,7 +280,7 @@ hr,
   gap: 0.5rem;
   height: auto;
   min-height: var(--control-height);
-  padding: 0.55rem 0.8rem;
+  padding: 0.55rem;
   border: 1px solid var(--control-border);
   background: var(--control-bg);
   color: var(--foreground0);
@@ -286,13 +328,16 @@ hr,
 }
 
 .terminal-panel {
-  border-color: var(--panel-border);
-  --box-border-color: var(--panel-border);
+  border: 1px solid var(--panel-border);
   background: var(--panel-bg);
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, var(--foreground0) 7%, transparent),
     var(--shadow-raised);
   padding: clamp(1.1rem, 2.5vw, 1.65rem);
+}
+
+.terminal-panel[box-]::before {
+  content: none;
 }
 
 .panel-header {
@@ -319,6 +364,7 @@ hr,
 
 .grid {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--site-grid-min)), 1fr));
   gap: clamp(1rem, 2vw, 1.35rem);
 }
@@ -410,7 +456,7 @@ hr,
 }
 
 .chip-list > li {
-  padding: var(--chip-padding, 0.18rem 0.35rem);
+  padding: var(--chip-padding, 0.35rem);
   background: color-mix(in srgb, var(--accent-primary) var(--chip-tint, 8%), var(--background2));
   color: var(--chip-color, var(--foreground2));
   font: var(--chip-font-size, 0.65rem) / 1 var(--font-mono);
@@ -470,8 +516,8 @@ hr,
 
   .table-wrap--stack td {
     display: grid;
-    grid-template-columns: minmax(7.5rem, 38%) minmax(0, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
     padding: 0.55rem 0;
     border-block-end: 1px solid color-mix(in srgb, var(--foreground2) 18%, transparent);
   }
@@ -527,7 +573,7 @@ hr,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

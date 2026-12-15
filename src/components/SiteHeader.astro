@@ -2,6 +2,7 @@
 import type { NavItem } from '../config';
 import { isMenuLinkActive, isNavItemActive, splitsNav } from '../lib/navigation';
 import { withBase } from '../lib/withBase';
+import ProjectName from './ProjectName.astro';
 
 export type { NavItem } from '../config';
 
@@ -56,7 +57,7 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </svg>
     </button>
     <a class="site-brand" href={withBase(brandHref)}>
-      {brandLabel ?? title}
+      <ProjectName name={brandLabel ?? title} />
     </a>
     <nav class="nav-links" aria-label="Primary navigation">
       {links.map((link) => (
@@ -68,7 +69,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
           data-active={link.active ? 'true' : undefined}
           data-pinned={splitNav && link.pinned ? 'true' : undefined}
         >
-          {link.name}
+          <span>
+            <ProjectName name={link.name} />
+          </span>
         </a>
       ))}
     </nav>
@@ -105,7 +108,7 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </button>
       {showDrawerTitle && (
         <span class="drawer-title" id="site-drawer-title">
-          {title}
+          <ProjectName name={title} />
         </span>
       )}
     </div>
@@ -119,7 +122,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
           data-active={link.active ? 'true' : undefined}
           data-pinned={splitNav && link.pinned ? 'true' : undefined}
         >
-          {link.name}
+          <span>
+            <ProjectName name={link.name} />
+          </span>
         </a>
       ))}
     </nav>
@@ -242,7 +247,6 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 1.5rem;
-    padding-block: clamp(0.65rem, 1.4vw, 0.85rem);
   }
 
   .icon-button {
@@ -299,7 +303,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem clamp(1.55rem, 4vw, 2.7rem);
+    --link-clearance: 19px;
+    gap: calc(2 * var(--link-clearance));
+    padding-block: var(--link-clearance);
     align-items: center;
   }
 
@@ -436,10 +442,15 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
 
   .is-collapsed .site-brand {
     grid-column: 2;
+    align-content: center;
+    min-block-size: var(--control-height);
     justify-self: center;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    text-align: center;
+    line-height: 1.2;
     font-size: 0.95rem;
   }
 
@@ -506,14 +517,12 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
 
   .drawer-title {
     padding-inline: var(--header-gap);
-    /* clip, not hidden: the trimmed box is only cap-height tall, so ascenders and descenders must stay visible. */
-    overflow-x: clip;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     color: var(--accent-primary);
     font-weight: 700;
     text-align: center;
     text-box: trim-both cap alphabetic;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .drawer-links {
@@ -525,7 +534,7 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     display: flex;
     align-items: center;
     min-height: var(--control-height);
-    padding: 0.5rem var(--header-gap);
+    padding: var(--header-gap);
     overflow-wrap: anywhere;
     border-inline-start: 3px solid transparent;
     color: var(--foreground1);
@@ -544,6 +553,10 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
 </style>
 
 <style is:global>
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html:has(#site-drawer[open]) {
     overflow: hidden;
   }

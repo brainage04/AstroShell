@@ -126,6 +126,36 @@ const speculationRules = JSON.stringify({
     <main id="main">
       <slot />
     </main>
+    <script is:inline>
+      for (const link of document.querySelectorAll('main a[href]')) {
+        if (link.childElementCount || !/^https?:\/\/\S+$/i.test(link.textContent)) continue;
+        const before = link.previousSibling;
+        const after = link.nextSibling;
+        const opening = before instanceof Text && before.data.match(/[\p{Ps}\p{Pi}"']+$/u);
+        const closing = after instanceof Text && after.data.match(/^[\p{Pe}\p{Pf}"'.,;:!?]+/u);
+        if (opening || closing) {
+          const group = document.createElement('span');
+          group.className = 'url-group';
+          link.before(group);
+          if (opening) group.append(before.splitText(opening.index));
+          group.append(link);
+          if (closing) {
+            const [suffix] = closing;
+            after.splitText(suffix.length);
+            group.append(after);
+          }
+        }
+        const parts = link.textContent.split(/(?<=[/?&#=])(?!\/)|(?=[.-])/);
+        link.classList.add('bare-url');
+        link.replaceChildren();
+        for (const part of parts) {
+          if (link.firstChild) link.append(document.createElement('wbr'));
+          const segment = document.createElement('span');
+          segment.textContent = part;
+          link.append(segment);
+        }
+      }
+    </script>
     <SiteFooter
       sourceHref={sourceHref}
       ownerHref={ownerHref}
