@@ -147,16 +147,16 @@ li {
   overflow-wrap: break-word;
 }
 
+.url-group {
+  white-space: nowrap;
+}
+
 .bare-url > span {
   display: inline-block;
   width: max-content;
   max-width: 100%;
+  white-space: normal;
   text-decoration: inherit;
-}
-
-.bare-url > span:first-child,
-.bare-url > span:last-child {
-  display: inline;
 }
 
 ul {
