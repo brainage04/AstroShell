@@ -20,6 +20,12 @@ import SiteLayout from '@brainage04/astro-shell/components/SiteLayout.astro';
 ---
 <SiteLayout>
   <h1>Welcome</h1>
+  {['note-card', 'control-card', 'stat-card'].map((kind) => (
+    <div class="grid">
+      <div class={kind}>Short</div>
+      <div class={kind}>Two<br />lines</div>
+    </div>
+  ))}
   <p><a href="https://example.org/commit/0123456789abcdef0123456789abcdef01234567">https://example.org/commit/0123456789abcdef0123456789abcdef01234567</a></p>
 </SiteLayout>
 PAGE
@@ -61,6 +67,14 @@ const out = 'verify-proof/';
     assert.equal(await page.title(), 'Sample');
     const desktop = page.viewportSize();
     await page.setViewportSize({ width: 320, height: desktop.height });
+    for (const kind of ['note-card', 'control-card', 'stat-card']) {
+      const heights = await page.locator(`.grid > .${kind}`).evaluateAll(cards =>
+        cards.map(card => card.getBoundingClientRect().height));
+      console.log(kind, heights);
+      assert.equal(heights.length, 2);
+      if (kind === 'note-card') assert.equal(heights[0], heights[1]);
+      else assert.ok(heights[0] < heights[1], `${kind} rows should fit their content`);
+    }
     const address = page.locator('main p a');
     assert.equal(await address.innerText(), await address.getAttribute('href'));
     assert.ok(await address.evaluate(link => link.getClientRects().length > 1));
