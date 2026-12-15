@@ -126,6 +126,20 @@ const speculationRules = JSON.stringify({
     <main id="main">
       <slot />
     </main>
+    <script is:inline>
+      for (const link of document.querySelectorAll('main a[href]')) {
+        if (link.childElementCount || !/^https?:\/\/\S+$/i.test(link.textContent)) continue;
+        const parts = link.textContent.split(/(?<=[/?&#=])(?!\/)|(?=[.-])/);
+        link.replaceChildren();
+        for (const part of parts) {
+          if (link.firstChild) link.append(document.createElement('wbr'));
+          const segment = document.createElement('span');
+          segment.style.whiteSpace = 'nowrap';
+          segment.textContent = part;
+          link.append(segment);
+        }
+      }
+    </script>
     <SiteFooter
       sourceHref={sourceHref}
       ownerHref={ownerHref}
