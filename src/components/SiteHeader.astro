@@ -303,9 +303,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    --link-gap: 1.75rem;
-    gap: var(--link-gap);
-    padding-block: var(--link-gap);
+    --link-clearance: 19px;
+    gap: calc(2 * var(--link-clearance));
+    padding-block: var(--link-clearance);
     align-items: center;
   }
 
