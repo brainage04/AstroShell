@@ -140,7 +140,8 @@ const speculationRules = JSON.stringify({
           if (opening) group.append(before.splitText(opening.index));
           group.append(link);
           if (closing) {
-            after.splitText(closing[0].length);
+            const [suffix] = closing;
+            after.splitText(suffix.length);
             group.append(after);
           }
         }
