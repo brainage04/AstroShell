@@ -160,7 +160,7 @@ input[type='number'] {
   border: 1px solid var(--control-border);
   background: var(--control-bg);
   color: var(--foreground0);
-  padding: 0.6rem 0.7rem;
+  padding: 0.6rem;
 }
 
 input[type='number']:user-invalid {
@@ -180,7 +180,7 @@ hr,
   inset-block-start: 0.5rem;
   inset-inline-start: 0.5rem;
   transform: translateY(-150%);
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem;
   background: var(--background0);
   color: var(--foreground0);
   border: 1px solid var(--foreground0);
@@ -247,7 +247,7 @@ hr,
   gap: 0.5rem;
   height: auto;
   min-height: var(--control-height);
-  padding: 0.55rem 0.8rem;
+  padding: 0.55rem;
   border: 1px solid var(--control-border);
   background: var(--control-bg);
   color: var(--foreground0);
@@ -419,7 +419,7 @@ hr,
 }
 
 .chip-list > li {
-  padding: var(--chip-padding, 0.18rem 0.35rem);
+  padding: var(--chip-padding, 0.35rem);
   background: color-mix(in srgb, var(--accent-primary) var(--chip-tint, 8%), var(--background2));
   color: var(--chip-color, var(--foreground2));
   font: var(--chip-font-size, 0.65rem) / 1 var(--font-mono);
