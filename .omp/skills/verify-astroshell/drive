@@ -11,6 +11,7 @@ ln -s "$PWD" "$sandbox/node_modules/@brainage04/astro-shell"
 cat > "$sandbox/astro.config.mjs" <<'JS'
 import shell from '@brainage04/astro-shell';
 const config = { siteName:'Sample', description:'Fixture', ownerName:'Sample owner', ownerHref:'/', sourceHref:'/source/', navItems:[{name:'Home',href:'/'},{name:'Work',href:'/work/'}] };
+if (process.env.PIN_HOME === '1') config.navItems[0].pinned = true;
 export default { integrations:[shell({config})] };
 JS
 cat > "$sandbox/src/pages/index.astro" <<'PAGE'
@@ -20,7 +21,8 @@ import SiteLayout from '@brainage04/astro-shell/components/SiteLayout.astro';
 <SiteLayout><h1>Welcome</h1></SiteLayout>
 PAGE
 sed 's/<SiteLayout>/<SiteLayout title="Work">/; s/Welcome/Examples/' "$sandbox/src/pages/index.astro" > "$sandbox/src/pages/work.astro"
-node_modules/.bin/astro build --root "$sandbox"
+PIN_HOME=0 node_modules/.bin/astro build --root "$sandbox"
+PIN_HOME=1 node_modules/.bin/astro build --root "$sandbox" --outDir pinned
 
 export CHROMIUM_PATH
 CHROMIUM_PATH=$(command -v chromium)
@@ -30,25 +32,28 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const out = 'verify-proof/';
 (async () => {
-  const context = await chromium.launchPersistentContext('', {
+  const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH, headless: true, chromiumSandbox: true,
-    reducedMotion: 'reduce',
   });
   try {
-    const page = context.pages()[0];
-    const proof = async id => {
+    const consumer = async (directory, options) => {
+      const page = await browser.newPage({ reducedMotion: 'reduce', ...options });
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== 'http://127.0.0.1') return route.abort();
+        const dist = process.argv[2] + '/' + directory;
+        const path = dist + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
+        return fs.existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404, path: dist + '/404.html' });
+      });
+      await page.goto('http://127.0.0.1/');
+      return page;
+    };
+    const proof = async (page, id) => {
       console.log(id, page.url());
       fs.writeFileSync(out + id + '.aria', await page.locator('body').ariaSnapshot());
       await page.screenshot({ path: out + id + '.png' });
     };
-    await context.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== 'http://127.0.0.1') return route.abort();
-      const dist = process.argv[2] + '/dist';
-      const path = dist + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
-      return fs.existsSync(path) ? route.fulfill({ path }) : route.fulfill({ status: 404, path: dist + '/404.html' });
-    });
-    await page.goto('http://127.0.0.1/');
+    const page = await consumer('dist');
     console.log('Loaded', await page.title());
     assert.equal(await page.title(), 'Sample');
     await page.getByRole('link', { name: 'Work', exact: true }).click();
@@ -58,22 +63,84 @@ const out = 'verify-proof/';
     const missing = await page.goto('http://127.0.0.1/missing/');
     assert.equal(missing.status(), 404);
     await page.getByRole('heading', { name: 'Page not found' }).waitFor();
-    await proof('missing');
+    await proof(page, 'missing');
     await page.getByRole('link', { name: 'Return home' }).click();
     await page.getByRole('heading', { name: 'Welcome' }).waitFor();
     await page.setViewportSize(devices['iPhone 13'].viewport);
     await page.getByRole('button', { name: 'Open menu' }).click();
     const drawer = page.getByRole('dialog');
     await drawer.waitFor();
-    await proof('navigation');
+    await proof(page, 'navigation');
     await drawer.getByRole('link', { name: 'Work', exact: true }).click();
     await page.getByRole('heading', { name: 'Examples' }).waitFor();
     assert.equal(await page.title(), 'Work | Sample');
     await drawer.waitFor({ state: 'hidden' });
-    await proof('title');
+    await proof(page, 'title');
+    await page.close();
+
+    const phone = devices['iPhone 13'].viewport;
+    for (const { viewport, split = false, touch = false } of [
+      { viewport: { width: 1280, height: 900 }, split: true },
+      { viewport: { width: 640, height: 450 } },
+      { viewport: { width: 320, height: 225 } },
+      { viewport: phone, touch: true },
+    ]) {
+      const view = await consumer('pinned', { viewport, hasTouch: touch, isMobile: touch });
+      const header = view.getByRole('banner');
+      const menu = header.getByRole('button', { name: 'Open menu' });
+      const dialog = view.getByRole('dialog');
+      const link = (scope, name) => scope.getByRole('link', { name, exact: true });
+      const focused = async control => assert.ok(await control.evaluate(el => el.matches(':focus')), String(control));
+      const tabTo = async control => {
+        await view.keyboard.press('Tab');
+        await focused(control);
+      };
+      const activate = control => touch ? control.tap() : control.press('Enter');
+      for (const current of ['Home', 'Work']) {
+        const home = current === 'Home';
+        const id = `pinned-${viewport.width}-${current}`;
+        await menu.waitFor();
+        assert.equal(await link(header, 'Home').isVisible(), split);
+        assert.equal(await link(header, 'Work').isVisible(), false);
+        if (split) {
+          assert.equal(await link(header, 'Home').getAttribute('aria-current'), home ? 'page' : null);
+          const marked = await menu.evaluate(el => getComputedStyle(el).boxShadow !== 'none');
+          assert.equal(marked, !home, `Menu active mark on ${current}`);
+        }
+        await proof(view, id);
+        await tabTo(link(view, 'Skip to content'));
+        await tabTo(menu);
+        await tabTo(link(header, split ? 'Home' : 'Sample'));
+        await tabTo(header.getByRole('button', { name: 'Dark theme' }));
+        await menu.focus();
+        await activate(menu);
+        await dialog.waitFor();
+        await focused(dialog.getByRole('button', { name: 'Close menu' }));
+        assert.deepEqual(await dialog.getByRole('link').allTextContents(), split ? ['Work'] : ['Home', 'Work']);
+        if (!split) {
+          assert.equal(await link(dialog, 'Home').getAttribute('aria-current'), home ? 'page' : null);
+          await tabTo(link(dialog, 'Home'));
+        }
+        const work = link(dialog, 'Work');
+        assert.equal(await work.getAttribute('aria-current'), home ? null : 'page');
+        await tabTo(work);
+        await proof(view, id + '-drawer');
+        if (home) {
+          await activate(work);
+          await view.getByRole('heading', { name: 'Examples' }).waitFor();
+          assert.equal(await view.title(), 'Work | Sample');
+          await dialog.waitFor({ state: 'hidden' });
+        } else {
+          await view.keyboard.press('Escape');
+          await dialog.waitFor({ state: 'hidden' });
+          await focused(menu);
+        }
+      }
+      await view.close();
+    }
     console.log('Verified AstroShell');
   } finally {
-    await context.close();
+    await browser.close();
   }
 })();
 NODE
