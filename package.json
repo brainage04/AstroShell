@@ -36,6 +36,7 @@
     "./components/NotFoundPage.astro": "./src/components/NotFoundPage.astro",
     "./components/PageHeader.astro": "./src/components/PageHeader.astro",
     "./components/ProfileCard.astro": "./src/components/ProfileCard.astro",
+    "./components/ProjectName.astro": "./src/components/ProjectName.astro",
     "./components/SiteFooter.astro": "./src/components/SiteFooter.astro",
     "./components/SiteHeader.astro": "./src/components/SiteHeader.astro",
     "./components/SiteLayout.astro": "./src/components/SiteLayout.astro",

@@ -2,6 +2,7 @@
 import type { NavItem } from '../config';
 import { isMenuLinkActive, isNavItemActive, splitsNav } from '../lib/navigation';
 import { withBase } from '../lib/withBase';
+import ProjectName from './ProjectName.astro';
 
 export type { NavItem } from '../config';
 
@@ -31,7 +32,6 @@ const links = items.map((item) => ({
   active: isNavItemActive(item, pathname),
   pinned: item.pinned === true,
 }));
-const nameParts = (name: string) => name.split(/(?<=[a-z])(?=[A-Z])/);
 const splitNav = splitsNav(items);
 const menuLinkActive = isMenuLinkActive(items, pathname);
 ---
@@ -57,12 +57,7 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </svg>
     </button>
     <a class="site-brand" href={withBase(brandHref)}>
-      {nameParts(brandLabel ?? title).map((part, index) => (
-        <>
-          {Boolean(index) && <wbr />}
-          {part}
-        </>
-      ))}
+      <ProjectName name={brandLabel ?? title} />
     </a>
     <nav class="nav-links" aria-label="Primary navigation">
       {links.map((link) => (
@@ -74,7 +69,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
           data-active={link.active ? 'true' : undefined}
           data-pinned={splitNav && link.pinned ? 'true' : undefined}
         >
-          {link.name}
+          <span>
+            <ProjectName name={link.name} />
+          </span>
         </a>
       ))}
     </nav>
@@ -111,12 +108,7 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </button>
       {showDrawerTitle && (
         <span class="drawer-title" id="site-drawer-title">
-          {nameParts(title).map((part, index) => (
-            <>
-              {Boolean(index) && <wbr />}
-              {part}
-            </>
-          ))}
+          <ProjectName name={title} />
         </span>
       )}
     </div>
@@ -131,12 +123,7 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
           data-pinned={splitNav && link.pinned ? 'true' : undefined}
         >
           <span>
-            {nameParts(link.name).map((part, index) => (
-              <>
-                {Boolean(index) && <wbr />}
-                {part}
-              </>
-            ))}
+            <ProjectName name={link.name} />
           </span>
         </a>
       ))}
