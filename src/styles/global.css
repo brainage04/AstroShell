@@ -360,7 +360,6 @@ hr,
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--site-grid-min)), 1fr));
-  align-items: start;
   gap: clamp(1rem, 2vw, 1.35rem);
 }
 
