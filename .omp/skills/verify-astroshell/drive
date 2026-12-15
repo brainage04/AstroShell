@@ -17,7 +17,10 @@ cat > "$sandbox/src/pages/index.astro" <<'PAGE'
 ---
 import SiteLayout from '@brainage04/astro-shell/components/SiteLayout.astro';
 ---
-<SiteLayout><h1>Welcome</h1></SiteLayout>
+<SiteLayout>
+  <h1>Welcome</h1>
+  <p><a href="https://example.org/commit/0123456789abcdef0123456789abcdef01234567">https://example.org/commit/0123456789abcdef0123456789abcdef01234567</a></p>
+</SiteLayout>
 PAGE
 sed 's/<SiteLayout>/<SiteLayout title="Work">/; s/Welcome/Examples/' "$sandbox/src/pages/index.astro" > "$sandbox/src/pages/work.astro"
 node_modules/.bin/astro build --root "$sandbox"
@@ -51,6 +54,13 @@ const out = 'verify-proof/';
     await page.goto('http://127.0.0.1/');
     console.log('Loaded', await page.title());
     assert.equal(await page.title(), 'Sample');
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: desktop.height });
+    const address = page.locator('main p a');
+    assert.equal(await address.innerText(), await address.getAttribute('href'));
+    assert.ok(await address.evaluate(link => link.getClientRects().length > 1));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'URL overflows viewport');
+    await page.setViewportSize(desktop);
     await page.getByRole('link', { name: 'Work', exact: true }).click();
     await page.getByRole('heading', { name: 'Examples' }).waitFor();
     assert.equal(await page.title(), 'Work | Sample');
