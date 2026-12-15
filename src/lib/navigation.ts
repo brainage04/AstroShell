@@ -7,16 +7,11 @@ function stripTrailingSlash(value: string) {
   return value === '/' ? value : value.replace(/\/$/, '');
 }
 
-/**
- * The bar splits into pinned links and a menu only when some item is pinned and some is not. With nothing pinned the
- * bar works as before, and with everything pinned there would be nothing for the menu to hold.
- */
 export function splitsNav(items: readonly NavItem[]): boolean {
   const pinned = items.filter((item) => item.pinned === true).length;
   return pinned > NO_PINNED_ITEMS && pinned < items.length;
 }
 
-/** True when the current page is a link that lives only in the menu while the bar is split. */
 export function isMenuLinkActive(
   items: readonly NavItem[],
   pathname: string,

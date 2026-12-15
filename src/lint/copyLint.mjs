@@ -21,7 +21,6 @@ const SIBILANT_PLURAL = /(?:ch|sh|x|ss|z)es$/;
 const NOT_FOUND = -1;
 const FIRST_OCCURRENCE = 1;
 
-/** The one credit that stays: the shell footer's `Made with Astro + WebTUI`, compared on the rendered text. */
 const MAX_CREDIT_GAP = 200;
 const ALLOWED_FOOTER = new RegExp(
   `Made with\\s+Astro\\s+\\+\\s+WebTUI\\b(?!\\s*\\+)(?:\\s+by\\b|\\s*\\{[\\s\\S]{0,${MAX_CREDIT_GAP}}?\\bby\\b)(?:\\{'\\s*'\\}|\\s)*(?:\\w|\\{\\s*\\w)`,
@@ -40,13 +39,9 @@ const EYEBROW_TEXT = />\s*(?:\/\/\s*\S|\d{1,2}\s*[-–./]\s*[A-Z][A-Z ]{2,}\b)/g
 const STEP_LABEL = /<(?:strong|span|b|small|em|div)\b[^>]*>\s*0\d\s*<\//g;
 const LABEL_THEN_CAPTION = /<(h[1-6]|label|legend)\b[^>]*>([\s\S]*?)<\/\1>\s*<(p|small|span)\b[^>]*>([\s\S]*?)<\/\3>/g;
 const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+/i;
-/** Stat notes that describe how the number is computed, tested on the raw prop text. */
 const COMPUTATION_NOTES = [/÷|\bdivided by\b/i, /\bproportional\b/i, /\b(?:for|across) the selected\b/i];
-/** `using ${n} ... per batch`: the note spells out the variables the value is computed from. */
 const USING_VARIABLES_NOTE = /\busing\s+\$\{[^}]*\}(?:\$\{[^}]*\}|[^.])*?\bper\b/i;
-/** Only a stat tile carries a computed number, so only its notes are read as computation notes. */
 const STAT_TAG = /^<StatCard\b|\b(?:valueId|value)=/;
-/** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
 const INTERPOLATED_UNIT_NOTE = /^(?:\$\{[^}]*\}\s*)+per\s+\w+\.?$/i;
 const COMPONENT_TAG = /<[A-Z][\w.]*\b[^>]*>/g;
 const LABEL_PROPS = ['label', 'title'];
@@ -62,7 +57,6 @@ const MONO = /monospace|--font-mono/;
 const ROUND = /^(?:50%|100%|999\d*px)(?!\w)/;
 const PULSE = /animation[^;]*\b(?:pulse|blink|glow)\b|@keyframes\s+(?:pulse|blink|glow)\b/;
 
-/** Words that add nothing to a label: articles, pronouns, auxiliaries and modals. */
 const STOP_WORDS = new Set(
   (
     'a an the this that these those is are be was it its of to in on for and or my your our very ' +
@@ -70,9 +64,7 @@ const STOP_WORDS = new Set(
   ).split(' '),
 );
 
-/** Words an input instruction uses to say what kind of value the label already names. */
 const INPUT_FILLER_WORDS = new Set([...STOP_WORDS, 'any', 'unsigned', 'decimal', 'number', 'count', 'value', 'amount']);
-/** Extra filler for a blog description under its title, where it only gives the post's place in a series. */
 const BLOG_FILLER_WORDS = new Set([
   ...STOP_WORDS,
   ...'update another several more after first second third months blog post page'.split(' '),
@@ -99,8 +91,6 @@ function stem(word) {
 }
 
 /**
- * True when `caption` repeats a word of `label` and every other word is filler, so it adds nothing. A caption
- * with a word the label lacks (a unit, a reason) does not restate it.
  * @param {string} label
  * @param {string} caption
  * @param {Set<string>} [filler]
@@ -275,8 +265,6 @@ function lintContentFrontMatter(file, text) {
 }
 
 /**
- * The literal text of a component prop: `"..."`, `'...'`, `{"..."}` or a template literal with its `${}` removed.
- * An expression-only prop gives an empty string.
  * @param {string} attributes
  * @param {string} name
  * @returns {string | undefined} undefined when the prop is absent
@@ -290,7 +278,6 @@ function propRaw(attributes, name) {
 }
 
 /**
- * The literal text of a prop with its `${}` parts replaced by spaces.
  * @param {string} attributes
  * @param {string} name
  * @returns {string | undefined}
@@ -300,7 +287,6 @@ function propText(attributes, name) {
 }
 
 /**
- * Markup rules, run on text with front matter, styles and scripts blanked.
  * @param {string} file
  * @param {string} markup
  * @returns {Finding[]}
