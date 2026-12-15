@@ -56,7 +56,12 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </svg>
     </button>
     <a class="site-brand" href={withBase(brandHref)}>
-      {brandLabel ?? title}
+      {(brandLabel ?? title).split(/(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+        <>
+          {index > 0 && <wbr />}
+          {part}
+        </>
+      ))}
     </a>
     <nav class="nav-links" aria-label="Primary navigation">
       {links.map((link) => (
@@ -105,7 +110,12 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </button>
       {showDrawerTitle && (
         <span class="drawer-title" id="site-drawer-title">
-          {title}
+          {title.split(/(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+            <>
+              {index > 0 && <wbr />}
+              {part}
+            </>
+          ))}
         </span>
       )}
     </div>
@@ -438,8 +448,11 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     grid-column: 2;
     justify-self: center;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    text-align: center;
+    line-height: 1.2;
     font-size: 0.95rem;
   }
 
@@ -506,14 +519,12 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
 
   .drawer-title {
     padding-inline: var(--header-gap);
-    /* clip, not hidden: the trimmed box is only cap-height tall, so ascenders and descenders must stay visible. */
-    overflow-x: clip;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     color: var(--accent-primary);
     font-weight: 700;
     text-align: center;
     text-box: trim-both cap alphabetic;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .drawer-links {
@@ -544,6 +555,10 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
 </style>
 
 <style is:global>
+  html {
+    scrollbar-gutter: stable;
+  }
+
   html:has(#site-drawer[open]) {
     overflow: hidden;
   }
