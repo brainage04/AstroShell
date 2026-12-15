@@ -85,7 +85,7 @@ The integration also applies the GitHub Pages environment: `PUBLIC_SITE_URL` (wh
 ### `SiteConfig`
 
 Required: `siteName`, `description`, `sourceHref`, `navItems`, `ownerHref`, `ownerName`.
-Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`, `false` leaves the site name out of the menu drawer, which clips a name wider than the drawer), `faviconHref`, `faviconType`, `image`, `canonicalHref`, `themeColor` (dark theme browser colour, default `#151515`), `themeColorLight` (light theme browser colour, default `#f5f5f2`), `preconnectHrefs`, `creatorHref`, `creatorName`, `year` (footer copyright year, default current year), `lang` (default `en`).
+Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`, `false` leaves the site name out of the menu drawer), `faviconHref`, `faviconType`, `image`, `canonicalHref`, `themeColor` (dark theme browser colour, default `#151515`), `themeColorLight` (light theme browser colour, default `#f5f5f2`), `preconnectHrefs`, `creatorHref`, `creatorName`, `year` (footer copyright year, default current year), `lang` (default `en`).
 
 `NavItem`: `{ name, href, external?, match?, activeMode?: 'exact' | 'prefix', pinned? }`. `pinned: true` keeps a link in the bar on wide screens and moves the unpinned links into the menu drawer, which then opens from a menu button at the bar's left. Phones, and bars too narrow for the pinned links, keep every link in the drawer. Without a pinned item the bar is unchanged, and when every item is pinned nothing splits. While the bar is split and the current page is an unpinned link, the menu button gets an accent border (`data-active`) because the bar has no link to mark. `isNavItemActive(item, pathname, base?)` from `@brainage04/astro-shell/navigation` exposes the header's matching rule.
 
@@ -119,6 +119,7 @@ Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`,
 
 `global.css` is loaded by `SiteLayout`. It imports the WebTUI base plus typography, button, badge, separator, pre and box utilities, and provides the shell classes (`.terminal-panel`, `.panel-header`, `.page-header`, `.action-button`, `.action-button--ghost`, `.hero-actions`, `.stack`, `.grid`, `.field`, `.control-card`, `.note-card`, `.stat-card`, `.site-badge`, `.muted`, `.sr-only`, `.skip-link`) and these utilities:
 
+- `.grid` – rows match the tallest card. If any direct child is a `.control-card` or `.stat-card`, each row fits its contents.
 - `.meta-row` – wrapping row of small uppercase mono labels.
 - `.section-heading` – heading on the left, optional link or `p` on the right, subtle bottom rule.
 - `.chip-list` – unstyled `ul` of mono chips. Tune with `--chip-font-size`, `--chip-padding`, `--chip-gap`, `--chip-color`, `--chip-tint` (accent mix percentage).
