@@ -154,6 +154,11 @@ li {
   text-decoration: inherit;
 }
 
+.bare-url > span:first-child,
+.bare-url > span:last-child {
+  display: inline;
+}
+
 ul {
   padding-inline-start: 2ch;
 }
