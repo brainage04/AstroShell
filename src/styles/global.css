@@ -364,6 +364,7 @@ hr,
 
 .grid {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--site-grid-min)), 1fr));
   gap: clamp(1rem, 2vw, 1.35rem);
 }

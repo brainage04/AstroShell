@@ -247,7 +247,6 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 1.5rem;
-    padding-block: clamp(0.65rem, 1.4vw, 0.85rem);
   }
 
   .icon-button {
@@ -304,7 +303,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem clamp(1.55rem, 4vw, 2.7rem);
+    --link-gap: 1.75rem;
+    gap: var(--link-gap);
+    padding-block: var(--link-gap);
     align-items: center;
   }
 
