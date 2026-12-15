@@ -142,9 +142,25 @@ li {
   text-wrap: pretty;
 }
 
-ul,
-ol {
+ul {
   padding-inline-start: 2ch;
+}
+
+ul:where(:not([marker-])) {
+  list-style: '- ' outside;
+}
+
+ul:where(:not([marker-])) > li::before {
+  content: none;
+}
+
+ol {
+  list-style-position: outside;
+  padding-inline-start: 3ch;
+}
+
+ol:where(:has(> li:nth-child(10))) {
+  padding-inline-start: 4ch;
 }
 
 button,
