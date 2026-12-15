@@ -190,6 +190,15 @@ hr,
   transform: translateY(0);
 }
 
+@media (pointer: coarse) {
+  .skip-link,
+  summary,
+  label:has(input[type='checkbox'], input[type='radio']) {
+    min-block-size: var(--control-height);
+    align-content: center;
+  }
+}
+
 .site-badge {
   --badge-pad: 1.18ch;
   align-items: center;
@@ -527,7 +536,7 @@ hr,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

@@ -81,6 +81,15 @@ const { sourceHref, ownerHref, ownerName, creatorHref, creatorName, year = new D
   a:hover {
     color: var(--accent-primary);
   }
+
+  @media (pointer: coarse) {
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--control-height);
+      min-inline-size: var(--control-height);
+    }
+  }
   @media (max-width: 700px) {
     .footer-inner {
       grid-template-columns: 1fr;
