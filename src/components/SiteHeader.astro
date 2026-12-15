@@ -31,6 +31,7 @@ const links = items.map((item) => ({
   active: isNavItemActive(item, pathname),
   pinned: item.pinned === true,
 }));
+const nameParts = (name: string) => name.split(/(?<=[a-z])(?=[A-Z])/);
 const splitNav = splitsNav(items);
 const menuLinkActive = isMenuLinkActive(items, pathname);
 ---
@@ -56,9 +57,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </svg>
     </button>
     <a class="site-brand" href={withBase(brandHref)}>
-      {(brandLabel ?? title).split(/(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+      {nameParts(brandLabel ?? title).map((part, index) => (
         <>
-          {index > 0 && <wbr />}
+          {Boolean(index) && <wbr />}
           {part}
         </>
       ))}
@@ -110,9 +111,9 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       </button>
       {showDrawerTitle && (
         <span class="drawer-title" id="site-drawer-title">
-          {title.split(/(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+          {nameParts(title).map((part, index) => (
             <>
-              {index > 0 && <wbr />}
+              {Boolean(index) && <wbr />}
               {part}
             </>
           ))}
