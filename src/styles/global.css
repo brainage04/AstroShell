@@ -142,6 +142,18 @@ li {
   text-wrap: pretty;
 }
 
+.bare-url,
+.bare-url > span {
+  overflow-wrap: break-word;
+}
+
+.bare-url > span {
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  text-decoration: inherit;
+}
+
 ul {
   padding-inline-start: 2ch;
 }
