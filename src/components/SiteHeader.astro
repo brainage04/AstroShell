@@ -130,7 +130,14 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
           data-active={link.active ? 'true' : undefined}
           data-pinned={splitNav && link.pinned ? 'true' : undefined}
         >
-          {link.name}
+          <span>
+            {nameParts(link.name).map((part, index) => (
+              <>
+                {Boolean(index) && <wbr />}
+                {part}
+              </>
+            ))}
+          </span>
         </a>
       ))}
     </nav>
