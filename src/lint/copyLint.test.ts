@@ -9,6 +9,9 @@ const SECOND_LINE = 2;
 const MARKUP_LINE = 7;
 const ONE = 1;
 const RECIPE_PAGE_NOTES = 4;
+// The old pattern took about 4 s on 28 variables and doubles with each one more.
+const MANY_VARIABLES = 28;
+const LINEAR_TIME_MS = 1000;
 const DOT_CSS = `  .availability span {
     width: 0.55rem;
     border-radius: 50%;
@@ -382,6 +385,24 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     ['used cost on the shopping list', shopping, 'Proportional cost across the selected recipes.'],
   ])('flags the %s note', (_title, found, note) => {
     expect(found.filter((f) => f.rule === 'computation-note').map((f) => f.text)).toContain(note);
+  });
+
+  it.each([
+    ['a per inside a later variable', '{`using ${count} ${per} batch`}'],
+    ['a per after a dotted variable', '{`using ${count} ${recipe.unit} per batch`}'],
+  ])('flags a using note with %s, as before', (_title, note) => {
+    expect(rules('src/pages/a.astro', card('Cost', note))).toEqual(['computation-note']);
+  });
+
+  it('does not flag a using note whose per comes after a full stop', () => {
+    expect(rules('src/pages/a.astro', card('Cost', '{`using ${count}. Then per batch`}'))).toEqual([]);
+  });
+
+  it('reads a note with many template variables and no "per" in linear time', () => {
+    const note = `{\`using \${a}${'${a}'.repeat(MANY_VARIABLES)}.\`}`;
+    const started = performance.now();
+    expect(rules('src/pages/a.astro', card('Cost', note))).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(LINEAR_TIME_MS);
   });
 
   it('passes the cleaned recipe page with the kept notes, whatever the rule', () => {
