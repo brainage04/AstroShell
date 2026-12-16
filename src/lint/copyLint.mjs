@@ -43,7 +43,7 @@ const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+/i;
 /** Stat notes that describe how the number is computed, tested on the raw prop text. */
 const COMPUTATION_NOTES = [/÷|\bdivided by\b/i, /\bproportional\b/i, /\b(?:for|across) the selected\b/i];
 /** `using ${n} ... per batch`: the note spells out the variables the value is computed from. */
-const USING_VARIABLES_NOTE = /\busing\s+\$\{[^}]*\}(?:\$\{[^}]*\}|[^.])*?\bper\b/i;
+const USING_VARIABLES_NOTE = /\busing\s+\$\{[^}]*\}(?:\$\{[^}]*\}|\$(?!\{)|[^.$])*?\bper\b/i;
 /** Only a stat tile carries a computed number, so only its notes are read as computation notes. */
 const STAT_TAG = /^<StatCard\b|\b(?:valueId|value)=/;
 /** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
