@@ -387,6 +387,17 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(found.filter((f) => f.rule === 'computation-note').map((f) => f.text)).toContain(note);
   });
 
+  it.each([
+    ['a per inside a later variable', '{`using ${count} ${per} batch`}'],
+    ['a per after a dotted variable', '{`using ${count} ${recipe.unit} per batch`}'],
+  ])('flags a using note with %s, as before', (_title, note) => {
+    expect(rules('src/pages/a.astro', card('Cost', note))).toEqual(['computation-note']);
+  });
+
+  it('does not flag a using note whose per comes after a full stop', () => {
+    expect(rules('src/pages/a.astro', card('Cost', '{`using ${count}. Then per batch`}'))).toEqual([]);
+  });
+
   it('reads a note with many template variables and no "per" in linear time', () => {
     const note = `{\`using \${a}${'${a}'.repeat(MANY_VARIABLES)}.\`}`;
     const started = performance.now();

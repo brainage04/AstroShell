@@ -43,7 +43,8 @@ const FIELD_INSTRUCTION = /^(?:enter|type|input)\s+/i;
 /** Stat notes that describe how the number is computed, tested on the raw prop text. */
 const COMPUTATION_NOTES = [/÷|\bdivided by\b/i, /\bproportional\b/i, /\b(?:for|across) the selected\b/i];
 /** `using ${n} ... per batch`: the note spells out the variables the value is computed from. */
-const USING_VARIABLES_NOTE = /\busing\s+\$\{[^}]*\}(?:\$\{[^}]*\}|\$(?!\{)|[^.$])*?\bper\b/i;
+const USING_VARIABLE = /\busing\s+\$\{[^}]*\}/gi;
+const PER_WORD = /\bper\b/iy;
 /** Only a stat tile carries a computed number, so only its notes are read as computation notes. */
 const STAT_TAG = /^<StatCard\b|\b(?:valueId|value)=/;
 /** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
@@ -129,6 +130,43 @@ function lineAt(text, index) {
  */
 function blank(text, pattern) {
   return text.replace(pattern, (block) => block.replace(/[^\n]/g, ' '));
+}
+
+/**
+ * Whether `using ${a}` is followed by a whole word `per`, reached by stepping over any character
+ * except `.` or over a whole `${...}`. This is the language of
+ * `/\busing\s+\$\{[^}]*\}(?:\$\{[^}]*\}|[^.])*?\bper\b/i`, scanned in linear time: that pattern
+ * backtracked exponentially on notes with many variables and no `per`.
+ * @param {string} raw
+ */
+function hasUsingVariablesNote(raw) {
+  const reached = new Uint8Array(raw.length + 1);
+  const pending = [];
+  for (const match of raw.matchAll(USING_VARIABLE)) {
+    const start = match.index + match[WHOLE_MATCH].length;
+    if (!reached[start]) {
+      reached[start] = 1;
+      pending.push(start);
+    }
+  }
+  while (pending.length > NONE) {
+    const at = pending.pop();
+    PER_WORD.lastIndex = at;
+    if (PER_WORD.test(raw)) return true;
+    const next = [];
+    if (at < raw.length && raw[at] !== '.') next.push(at + 1);
+    if (raw.startsWith('${', at)) {
+      const close = raw.indexOf('}', at + 2);
+      if (close !== -1) next.push(close + 1);
+    }
+    for (const position of next) {
+      if (!reached[position]) {
+        reached[position] = 1;
+        pending.push(position);
+      }
+    }
+  }
+  return false;
 }
 
 /** Visible words of an element's inner markup: tags and `{expressions}` removed. @param {string} markup */
@@ -361,7 +399,7 @@ function lintMarkup(file, markup) {
         raw &&
         STAT_TAG.test(tag[WHOLE_MATCH]) &&
         (INTERPOLATED_UNIT_NOTE.test(raw) ||
-          USING_VARIABLES_NOTE.test(raw) ||
+          hasUsingVariablesNote(raw) ||
           COMPUTATION_NOTES.some((pattern) => pattern.test(raw.replace(/\$\{[^}]*\}/g, ' '))))
       ) {
         found.push({
