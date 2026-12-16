@@ -45,6 +45,9 @@ const COMPUTATION_NOTES = [/÷|\bdivided by\b/i, /\bproportional\b/i, /\b(?:for|
 /** `using ${n} ... per batch`: the note spells out the variables the value is computed from. */
 const USING_VARIABLE = /\busing\s+\$\{[^}]*\}/gi;
 const PER_WORD = /\bper\b/iy;
+const VARIABLE_OPEN = '${';
+const ONE_CHARACTER = 1;
+const REACHED = 1;
 /** Only a stat tile carries a computed number, so only its notes are read as computation notes. */
 const STAT_TAG = /^<StatCard\b|\b(?:valueId|value)=/;
 /** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
@@ -140,12 +143,12 @@ function blank(text, pattern) {
  * @param {string} raw
  */
 function hasUsingVariablesNote(raw) {
-  const reached = new Uint8Array(raw.length + 1);
+  const reached = new Uint8Array(raw.length + ONE_CHARACTER);
   const pending = [];
   for (const match of raw.matchAll(USING_VARIABLE)) {
     const start = match.index + match[WHOLE_MATCH].length;
     if (!reached[start]) {
-      reached[start] = 1;
+      reached[start] = REACHED;
       pending.push(start);
     }
   }
@@ -154,14 +157,14 @@ function hasUsingVariablesNote(raw) {
     PER_WORD.lastIndex = at;
     if (PER_WORD.test(raw)) return true;
     const next = [];
-    if (at < raw.length && raw[at] !== '.') next.push(at + 1);
-    if (raw.startsWith('${', at)) {
-      const close = raw.indexOf('}', at + 2);
-      if (close !== -1) next.push(close + 1);
+    if (at < raw.length && raw[at] !== '.') next.push(at + ONE_CHARACTER);
+    if (raw.startsWith(VARIABLE_OPEN, at)) {
+      const close = raw.indexOf('}', at + VARIABLE_OPEN.length);
+      if (close !== NOT_FOUND) next.push(close + ONE_CHARACTER);
     }
     for (const position of next) {
       if (!reached[position]) {
-        reached[position] = 1;
+        reached[position] = REACHED;
         pending.push(position);
       }
     }
