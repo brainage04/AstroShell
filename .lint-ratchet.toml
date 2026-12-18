@@ -1,3 +1,7 @@
 [ratchet]
 js = true
 
+[ratchet.exempt]
+# Test-only tear model fixtures use literal line numbers and lengths; production stays strict.
+"test-tear/**/*.ts" = ["no-magic-numbers"]
+
