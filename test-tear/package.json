@@ -1,0 +1,14 @@
+{
+  "name": "astro-shell-tear",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test:tear": "tear test astroshell.tear.ts --fixed --runs 300 --seed 6016",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@anomaly/tear": "0.3.1",
+    "@types/bun": "1.4.5",
+    "typescript": "5.9.3"
+  }
+}
