@@ -34,12 +34,14 @@ function runSetup(options: Parameters<typeof astroShell>[0]) {
     updateConfig: (patch) => patches.push(patch),
     injectRoute: (route) => routes.push(route),
   });
-  return { patch: patches[0]!, routes };
+  const [patch] = patches;
+  return { patch: patch!, routes };
 }
 
 function virtualPlugin(patch: Record<string, unknown>): VirtualPlugin {
   const vite = patch['vite'] as { plugins: VirtualPlugin[] };
-  return vite.plugins[0]!;
+  const [plugin] = vite.plugins;
+  return plugin!;
 }
 
 const ENV_KEYS = ['PUBLIC_BASE_PATH', 'PUBLIC_SITE_URL'];
@@ -99,6 +101,6 @@ describe('astroShell config setup', () => {
     expect(() => astroShell({ config: null } as never)).toThrow(/config/);
     expect(() => astroShell({ config, styles: 'x.css' } as never)).toThrow(/styles/);
     expect(() => astroShell({ config, styles: [''] } as never)).toThrow(/styles/);
-    expect(() => astroShell({ config, styles: ['./ok.css', 42] } as never)).toThrow(/styles/);
+    expect(() => astroShell({ config, styles: ['./ok.css', null] } as never)).toThrow(/styles/);
   });
 });
