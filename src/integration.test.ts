@@ -24,10 +24,10 @@ interface VirtualPlugin {
   load: (id: string) => string | undefined;
 }
 
-function runSetup(options: Parameters<typeof astroShell>[0]) {
+function runSetup(...options: Parameters<typeof astroShell>) {
   const patches: Record<string, unknown>[] = [];
   const routes: Record<string, string>[] = [];
-  const integration = astroShell(options);
+  const integration = astroShell(...options);
   const hook = integration.hooks?.['astro:config:setup'] as unknown as SetupHook;
   hook({
     config: { root: new URL('file:///site/') },
