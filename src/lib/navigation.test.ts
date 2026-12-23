@@ -30,6 +30,17 @@ describe('isNavItemActive', () => {
     expect(isNavItemActive(root, '/sub/about/', '/sub/')).toBe(false);
   });
 
+  it('ignores extra trailing slashes on the href and the pathname', () => {
+    expect(isNavItemActive({ name: 'Projects', href: '/projects//' }, '/projects/', '/')).toBe(true);
+    expect(isNavItemActive({ name: 'Projects', href: '/projects/' }, '/projects//', '/')).toBe(true);
+  });
+
+  it('does not let a prefix item with an empty href match every page', () => {
+    expect(isNavItemActive({ name: 'Empty', href: '', activeMode: 'prefix' }, '/anything/', '/')).toBe(false);
+    expect(isNavItemActive({ name: 'Empty', href: '', activeMode: 'prefix' }, '/', '/')).toBe(false);
+    expect(isNavItemActive({ name: 'Empty', href: '' }, '/', '/')).toBe(false);
+  });
+
   it('matches against `match` instead of `href`', () => {
     const item: NavItem = { name: 'Docs', href: '/docs/intro/', match: '/docs/', activeMode: 'prefix' };
     expect(isNavItemActive(item, '/docs/guide/', '/')).toBe(true);

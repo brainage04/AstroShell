@@ -9,12 +9,23 @@ const RESOLVED_PREFIX = '\0';
  * @param {import('./integration').AstroShellOptions} options
  * @returns {import('astro').AstroIntegration}
  */
-export default function astroShell({ config, styles = [], notFound = true }) {
+export default function astroShell(options) {
+  const { config, styles = [], notFound = true } = options ?? {};
+  if (typeof config !== 'object' || config === null || Array.isArray(config)) {
+    throw new Error('@brainage04/astro-shell: the `config` option is required and must be a SiteConfig object.');
+  }
+  if (!Array.isArray(styles)) {
+    throw new Error('@brainage04/astro-shell: the `styles` option must be an array of stylesheet paths.');
+  }
+  if (styles.some((entry) => typeof entry !== 'string' || entry === '')) {
+    throw new Error('@brainage04/astro-shell: every `styles` entry must be a non-empty stylesheet path.');
+  }
   return {
     name: '@brainage04/astro-shell',
     hooks: {
       'astro:config:setup': ({ config: astroConfig, updateConfig, injectRoute }) => {
         const site = process.env.PUBLIC_SITE_URL;
+        const base = process.env.PUBLIC_BASE_PATH;
         const resolvedStyles = styles.map((entry) =>
           entry.startsWith('./') || entry.startsWith('../') ? fileURLToPath(new URL(entry, astroConfig.root)) : entry,
         );
@@ -25,7 +36,7 @@ export default function astroShell({ config, styles = [], notFound = true }) {
 
         updateConfig({
           ...(site ? { site } : {}),
-          base: process.env.PUBLIC_BASE_PATH ?? '/',
+          ...(base ? { base } : {}),
           vite: {
             plugins: [
               {

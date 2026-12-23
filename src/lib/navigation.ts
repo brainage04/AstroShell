@@ -4,7 +4,9 @@ import { withBase } from './withBase';
 const NO_PINNED_ITEMS = 0;
 
 function stripTrailingSlash(value: string) {
-  return value === '/' ? value : value.replace(/\/$/, '');
+  if (value === '') return '';
+  const stripped = value.replace(/\/+$/, '');
+  return stripped === '' ? '/' : stripped;
 }
 
 /**
@@ -27,8 +29,10 @@ export function isMenuLinkActive(
 
 export function isNavItemActive(item: NavItem, pathname: string, base = import.meta.env.BASE_URL): boolean {
   if (item.external) return false;
+  const target = item.match ?? item.href;
+  if (!target) return false;
   const normalizedPathname = stripTrailingSlash(pathname);
-  const normalizedTarget = stripTrailingSlash(withBase(item.match ?? item.href, base));
+  const normalizedTarget = stripTrailingSlash(withBase(target, base));
   if (item.activeMode === 'prefix') {
     if (normalizedTarget === stripTrailingSlash(withBase('/', base))) return normalizedPathname === normalizedTarget;
     return normalizedPathname === normalizedTarget || normalizedPathname.startsWith(`${normalizedTarget}/`);

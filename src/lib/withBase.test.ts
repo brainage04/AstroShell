@@ -8,6 +8,8 @@ describe('withBase', () => {
     { href: 'assets/logo.svg', base: '/portfolio', expected: '/portfolio/assets/logo.svg' },
     { href: '/', base: '/portfolio/', expected: '/portfolio/' },
     { href: '', base: '/portfolio/', expected: '' },
+    { href: '/about', base: '/portfolio//', expected: '/portfolio/about' },
+    { href: '/about', base: '//', expected: '/about' },
   ])('resolves "$href" against "$base"', ({ href, base, expected }) => {
     expect(withBase(href, base)).toBe(expected);
   });
