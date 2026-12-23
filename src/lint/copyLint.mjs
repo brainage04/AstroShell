@@ -1,9 +1,9 @@
-import { readdir, readFile, realpath, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 
 const SCANNED_EXTENSIONS = new Set(['.astro', '.css', '.md', '.mdx', '.ts', '.js', '.mjs']);
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', '.astro', '.git']);
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]s$/;
+const TEST_FILE = /\.test\.[cm]?[jt]s$/;
 const MIN_STEMMABLE_LENGTH = 4;
 const MIN_REPEATED_WORDS = 2;
 const FIRST_LINE = 1;
@@ -31,9 +31,9 @@ const FOOTER_FILE = 'SiteFooter.astro';
 const MADE_WITH =
   /\b(?:made with|built with|crafted with|powered by)\s+(?:astro|webtui|hugo|next\.?js|react|vue|svelte|tailwind|vite|ai|claude|chatgpt|gpt|love)\b/gi;
 const SOURCE_NOTE = /\b(?:links? to the source|projects? without a link are closed|source code on github)\b/gi;
-const CODE_COMMENT = /(?<=^|[\s;{}])\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+const CODE_COMMENT = /(?<=^|\s)\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const STATE_NARRATION = /\b(?:using default|no file selected)\b/gi;
-const CLASS_ATTRIBUTE = /(?<![-\w])class(?::list)?=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
+const CLASS_ATTRIBUTE = /\bclass(?::list)?=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
 const EYEBROW_CLASS = /(?:^|[^\w-])(?:eyebrow|kicker|overline|section-kicker|meta-row)(?![\w-])/;
 const STEP_CLASS = /(?:^|[^\w-])(?:step-number|step-num|track-index)(?![\w-])/;
 const EYEBROW_TEXT = />\s*(?:\/\/\s*\S|\d{1,2}\s*[-–./]\s*[A-Z][A-Z ]{2,}\b)/g;
@@ -49,7 +49,7 @@ const VARIABLE_OPEN = '${';
 const ONE_CHARACTER = 1;
 const REACHED = 1;
 /** Only a stat tile carries a computed number, so only its notes are read as computation notes. */
-const STAT_TAG = /^<StatCard\b|(?<![-\w])(?:valueId|value)=/;
+const STAT_TAG = /^<StatCard\b|\b(?:valueId|value)=/;
 /** A note that is only interpolations and a unit, like `${n} ${plural} per batch.` */
 const INTERPOLATED_UNIT_NOTE = /^(?:\$\{[^}]*\}\s*)+per\s+\w+\.?$/i;
 const COMPONENT_TAG = /<[A-Z][\w.]*\b[^>]*>/g;
@@ -60,7 +60,7 @@ const HIDDEN_FROM_SIGHT = /sr-only|visually-hidden|aria-hidden/;
 const FORM_START = /<form\b/g;
 const CSS_RULE = /([^{}]+)\{([^{}]*)\}/g;
 const LABEL_SELECTOR = /(?:^|[\s>+~])(?:dt|th|legend|label|summary)(?=$|[.:#[])/;
-const UNTRACKED = /^(?:normal|0(?:\.0+)?(?:px|rem|em)?)(?:\s*!important)?$/i;
+const UNTRACKED = /^(?:normal|0(?:\.0+)?(?:px|rem|em)?)$/;
 const SHADOW_GLOW = /(?:^|,)\s*(?:inset\s+)?0(?:px)?\s+0(?:px)?\s+([\d.]+)(?:px|rem|em)/g;
 const MONO = /monospace|--font-mono/;
 const ROUND = /^(?:50%|100%|999\d*px)(?!\w)/;
@@ -246,11 +246,7 @@ function lintCss(file, source, offset, fileText) {
     const selector = match[FIRST_GROUP].trim();
     const body = match[SECOND_GROUP];
     const line = lineAt(fileText, offset + match.index + match[WHOLE_MATCH].indexOf(selector));
-    const uppercase =
-      declaration(body, 'text-transform')
-        ?.replace(/\s*!important$/i, '')
-        .trim()
-        .toLowerCase() === 'uppercase';
+    const uppercase = declaration(body, 'text-transform') === 'uppercase';
     if (uppercase && isTracked(body) && isMono(body) && !isLabelSelector(selector)) {
       found.push({
         file,
@@ -328,7 +324,7 @@ function lintContentFrontMatter(file, text) {
  */
 function propRaw(attributes, name) {
   const match = new RegExp(
-    `(?<![-\\w])${name}=(?:"([^"]*)"|'([^']*)'|\\{"([^"]*)"\\}|\\{'([^']*)'\\}|\\{\`([^\`]*)\`\\}|\\{[^}]*\\})`,
+    `\\b${name}=(?:"([^"]*)"|'([^']*)'|\\{"([^"]*)"\\}|\\{'([^']*)'\\}|\\{\`([^\`]*)\`\\}|\\{[^}]*\\})`,
   ).exec(attributes);
   if (!match) return undefined;
   return match.slice(FIRST_GROUP, FIRST_GROUP + FIFTH_GROUP).find((group) => group !== undefined) ?? '';
@@ -463,7 +459,7 @@ function lintMarkup(file, markup) {
  * @returns {Finding[]}
  */
 export function lintText(file, text) {
-  const extension = file.slice(file.lastIndexOf('.')).toLowerCase();
+  const extension = file.slice(file.lastIndexOf('.'));
   if (extension === '.css') return lintCss(file, text, NONE, text);
 
   const isMarkup = extension === '.astro' || extension === '.md' || extension === '.mdx';
@@ -482,7 +478,7 @@ export function lintText(file, text) {
         'A "made with" credit names the build stack. Only the shell footer credit is allowed.',
         (match) => {
           ALLOWED_FOOTER.lastIndex = match.index;
-          return file.split(/[\\/]/).pop() === FOOTER_FILE && ALLOWED_FOOTER.test(copy);
+          return file.split('/').pop() === FOOTER_FILE && ALLOWED_FOOTER.test(copy);
         },
       ),
       ...matchAll(file, copy, 'source-note', SOURCE_NOTE, 'Boilerplate that explains the page to itself. Delete it.'),
@@ -502,42 +498,13 @@ export function lintText(file, text) {
   return [...unique.values()];
 }
 
-/**
- * @param {string} directory
- * @param {Set<string>} [visited] real paths of directories already walked, so a symlink cycle cannot loop
- * @returns {AsyncGenerator<string>}
- */
-async function* walk(directory, visited = new Set()) {
-  let realDirectory;
-  try {
-    realDirectory = await realpath(directory);
-  } catch {
-    return;
-  }
-  if (visited.has(realDirectory)) return;
-  visited.add(realDirectory);
+/** @param {string} directory @returns {AsyncGenerator<string>} */
+async function* walk(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-    let isDirectory = entry.isDirectory();
-    let isFile = entry.isFile();
-    if (entry.isSymbolicLink()) {
-      let target;
-      try {
-        target = await stat(path);
-      } catch {
-        continue;
-      }
-      isDirectory = target.isDirectory();
-      isFile = target.isFile();
-    }
-    if (isDirectory) {
-      if (!SKIPPED_DIRECTORIES.has(entry.name)) yield* walk(path, visited);
-    } else if (
-      isFile &&
-      SCANNED_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf('.')).toLowerCase()) &&
-      !TEST_FILE.test(entry.name)
-    ) {
-      yield path;
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIRECTORIES.has(entry.name)) yield* walk(join(directory, entry.name));
+    } else if (SCANNED_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf('.'))) && !TEST_FILE.test(entry.name)) {
+      yield join(directory, entry.name);
     }
   }
 }
@@ -556,21 +523,10 @@ async function readAllowList(root) {
     if (error.code === 'ENOENT') return [];
     throw error;
   }
-  let entries;
-  try {
-    entries = JSON.parse(raw);
-  } catch (error) {
-    throw new Error(`${ALLOW_FILE}: invalid JSON: ${error.message}`, { cause: error });
-  }
-  if (!Array.isArray(entries)) {
-    throw new Error(`${ALLOW_FILE}: expected an array of entries: ${JSON.stringify(entries)}`);
-  }
+  const entries = JSON.parse(raw);
   for (const entry of entries) {
-    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
-      throw new Error(`${ALLOW_FILE}: every entry must be an object: ${JSON.stringify(entry)}`);
-    }
     for (const key of ['file', 'rule', 'text', 'reason']) {
-      if (typeof entry[key] !== 'string' || entry[key].trim() === '') {
+      if (typeof entry[key] !== 'string' || entry[key] === '') {
         throw new Error(`${ALLOW_FILE}: every entry needs a non-empty "${key}": ${JSON.stringify(entry)}`);
       }
     }
@@ -597,13 +553,9 @@ export async function lintProject(root) {
     throw error;
   }
   for await (const path of walk(source)) {
-    for (const finding of lintText(relative(root, path).split(sep).join('/'), await readFile(path, 'utf8'))) {
+    for (const finding of lintText(relative(root, path), await readFile(path, 'utf8'))) {
       const index = allow.findIndex(
-        (entry, entryIndex) =>
-          !used.has(entryIndex) &&
-          entry.file === finding.file &&
-          entry.rule === finding.rule &&
-          entry.text === finding.text,
+        (entry) => entry.file === finding.file && entry.rule === finding.rule && entry.text === finding.text,
       );
       if (index === NOT_FOUND) found.push(finding);
       else used.add(index);

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -147,50 +147,6 @@ describe('lintProject', () => {
       'copy-lint.allow.json': JSON.stringify([{ file: 'src/a.css', rule: 'x', text: '.m' }]),
     });
     await expect(lintProject(root)).rejects.toThrow('"reason"');
-  });
-
-  it.each([
-    ['a non-array allow file', '{}'],
-    ['a null entry', '[null]'],
-    ['a blank reason', JSON.stringify([{ file: 'src/a.css', rule: 'x', text: '.m', reason: ' ' }])],
-    ['invalid JSON', '{'],
-  ])('rejects %s with the allow file named', async (_label, allow) => {
-    const root = await project({ 'src/a.css': '.m { color: red; }', 'copy-lint.allow.json': allow });
-    await expect(lintProject(root)).rejects.toThrow('copy-lint.allow.json');
-  });
-
-  it('uses duplicate allow entries one finding each, so neither is stale', async () => {
-    const css = '.m { font: 1rem var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }';
-    const entry = { file: 'src/a.css', rule: 'uppercase-label', text: '.m', reason: 'matches the profile design' };
-    const root = await project({
-      'src/a.css': `${css}\n${css}`,
-      'copy-lint.allow.json': JSON.stringify([entry, entry]),
-    });
-    expect(await lintProject(root)).toEqual([]);
-  });
-
-  it('skips spec files as well as test files', async () => {
-    const root = await project({
-      'src/a.spec.ts': "setText('Using default base');",
-      'src/a.test.ts': "setText('Using default base');",
-    });
-    expect(await lintProject(root)).toEqual([]);
-  });
-
-  it('scans a file whose extension is uppercase', async () => {
-    const root = await project({ 'src/pages/a.ASTRO': '<p class="eyebrow">x</p>' });
-    expect((await lintProject(root)).map((f) => [f.file, f.rule])).toEqual([['src/pages/a.ASTRO', 'eyebrow']]);
-  });
-
-  it('scans files reached through a symlinked directory and survives a symlink cycle', async () => {
-    const root = await project({
-      'shared/bad.ts': "setText('Using default base');",
-      'src/pages/ok.astro': '<h1>Hi</h1>',
-    });
-    await symlink(join(root, 'shared'), join(root, 'src/shared-link'), 'dir');
-    await symlink(join(root, 'src'), join(root, 'src/self'), 'dir');
-    const found = await lintProject(root);
-    expect(found.map((f) => [f.file, f.rule])).toEqual([['src/shared-link/bad.ts', 'state-narration']]);
   });
 });
 
@@ -502,42 +458,5 @@ describe('the Baking stat notes PR 34 removed, one by one', () => {
     expect(rules('src/components/NotSiteFooter.astro', credit(' kashii'))).toEqual(['made-with']);
     expect(rules('src/components/SiteFooter.astro', credit(''))).toEqual(['made-with']);
     expect(rules('src/components/SiteFooter.astro', credit(' kashii'))).toEqual([]);
-  });
-});
-
-describe('audit regressions', () => {
-  it('reads a file whatever the case of its extension', () => {
-    expect(rules('src/pages/a.ASTRO', '<p class="eyebrow">x</p>')).toEqual(['eyebrow']);
-    const post = '---\ntitle: My first blog\ndescription: This is my very first blog!\n---\nBody\n';
-    expect(rules('src/content/blog/post.MD', post)).toEqual(['restated-caption']);
-  });
-
-  it('allows the footer credit when the path uses Windows separators', () => {
-    expect(rules('src\\components\\SiteFooter.astro', '<p>Made with Astro + WebTUI by kashii</p>')).toEqual([]);
-  });
-
-  it('does not read hyphenated attributes as props or classes', () => {
-    expect(rules('a.astro', '<Card label="Cost" data-note="The cost" />')).toEqual([]);
-    expect(rules('a.astro', '<Card aria-label="Cost" note="The cost" />')).toEqual([]);
-    expect(rules('a.astro', '<p data-class="eyebrow">x</p>')).toEqual([]);
-    expect(rules('a.astro', '<Card label="Rate" data-value="4" note="Total divided by 4 weeks." />')).toEqual([]);
-  });
-
-  it('ignores a // comment that starts right after punctuation', () => {
-    expect(rules('src/scripts/a.ts', "const x = 1;// using default base\nconst y = 'Using default base';")).toEqual([
-      'state-narration',
-    ]);
-  });
-
-  it('reads uppercase and letter-spacing values carrying !important', () => {
-    const mono = 'font: 1rem var(--font-mono);';
-    expect(rules('s.css', `.a { ${mono} letter-spacing: 0.08em; text-transform: uppercase !important; }`)).toEqual([
-      'uppercase-label',
-    ]);
-    expect(rules('s.css', `.a { ${mono} letter-spacing: 0 !important; text-transform: uppercase; }`)).toEqual([]);
-    expect(rules('s.css', `.a { ${mono} letter-spacing: 0.08em; text-transform: UPPERCASE; }`)).toEqual([
-      'uppercase-label',
-    ]);
-    expect(rules('s.css', `.a { ${mono} letter-spacing: NORMAL; text-transform: uppercase; }`)).toEqual([]);
   });
 });

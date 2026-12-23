@@ -80,7 +80,7 @@ import { withBase } from '@brainage04/astro-shell/withBase';
 | `styles`   | `readonly string[]` | `[]`     | Imported after the shell's `global.css`, in order, so site rules win the cascade. Entries starting with `./` or `../` resolve against the Astro project root; package specifiers (e.g. a theme) are imported as written. |
 | `notFound` | `boolean`           | `true`   | Injects `/404` rendering `NotFoundPage` inside `SiteLayout`. Set `false` to ship your own `src/pages/404.astro`.                                                                                                         |
 
-The integration also applies the GitHub Pages environment: `PUBLIC_SITE_URL` (when set) becomes `site`, and `base` is `PUBLIC_BASE_PATH` or `/`.
+The integration also applies the GitHub Pages environment: `PUBLIC_SITE_URL` (when set) becomes `site`, and `PUBLIC_BASE_PATH` (when set) becomes `base`. Otherwise the site's own Astro `base` stays, which is `/` by default.
 
 ### `SiteConfig`
 

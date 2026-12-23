@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { SiteConfig } from './config';
 import astroShell from './integration.mjs';
 
@@ -10,6 +12,8 @@ const config: SiteConfig = {
   ownerHref: '/',
   ownerName: 'Owner',
 };
+
+const siteDirectory = resolve('site');
 
 interface SetupContext {
   config: { root: URL };
@@ -30,7 +34,7 @@ function runSetup(...options: Parameters<typeof astroShell>) {
   const integration = astroShell(...options);
   const hook = integration.hooks?.['astro:config:setup'] as unknown as SetupHook;
   hook({
-    config: { root: new URL('file:///site/') },
+    config: { root: pathToFileURL(`${siteDirectory}/`) },
     updateConfig: (patch) => patches.push(patch),
     injectRoute: (route) => routes.push(route),
   });
@@ -92,7 +96,8 @@ describe('astroShell config setup', () => {
     const plugin = virtualPlugin(patch);
     expect(plugin.resolveId('virtual:astro-shell/config')?.startsWith('\0')).toBe(true);
     expect(plugin.load('\0virtual:astro-shell/config')).toContain('"siteName":"Site"');
-    expect(plugin.load('\0virtual:astro-shell/styles')).toBe('import "/site/custom.css";\nimport "pkg.css";');
+    const customCss = JSON.stringify(resolve(siteDirectory, 'custom.css'));
+    expect(plugin.load('\0virtual:astro-shell/styles')).toBe(`import ${customCss};\nimport "pkg.css";`);
     expect(plugin.resolveId('unrelated')).toBeUndefined();
   });
 
