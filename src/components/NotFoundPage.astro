@@ -19,13 +19,11 @@ const { message, homeHref = '/', homeLabel = 'Return home', secondaryHref, secon
     <a class="action-button" href={withBase(homeHref)}>
       {homeLabel}
     </a>
-    {
-      secondaryHref && secondaryLabel && (
-        <a class="action-button action-button--ghost" href={withBase(secondaryHref)}>
-          {secondaryLabel}
-        </a>
-      )
-    }
+    {secondaryHref && secondaryLabel && (
+      <a class="action-button action-button--ghost" href={withBase(secondaryHref)}>
+        {secondaryLabel}
+      </a>
+    )}
   </div>
 </section>
 
