@@ -147,6 +147,11 @@ li {
   text-wrap: pretty;
 }
 
+.last-words {
+  display: inline-block;
+  text-decoration: inherit;
+}
+
 .bare-url,
 .bare-url > span {
   overflow-wrap: break-word;
@@ -239,7 +244,7 @@ hr,
   /* A link that stands alone gets a full-size tap area without taking more room on the page. */
   .tap-link,
   .section-heading > a {
-    --spare: calc((var(--control-height) - 1lh) / 2);
+    --spare: calc((var(--control-height) - 1lh) / 2 + 1px);
     display: inline-block;
     max-width: 100%;
     margin-block: calc(-1 * var(--spare));

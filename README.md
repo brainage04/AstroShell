@@ -95,6 +95,7 @@ Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`,
 
   The header shows `brandLabel` (when set), the links and a light/dark theme button in one row. On phones (40rem and narrower), and at any width where the links do not fit, it shows a square menu button on the left, `brandLabel` or `siteName` in the middle and the theme button on the right. The menu button opens the links in a drawer (a modal `<dialog>`) that slides in from the left. A link, the backdrop, the close button and Escape close it. The page follows the system colour scheme until the visitor presses the theme button. The pick is stored in `localStorage` under `astro-shell.theme`.
 
+- `components/LastWords.astro` – `{ text }`. Keeps the last two words of a text on one line where they fit.
 - `components/PageHeader.astro` – `{ title }`
 - `components/TerminalPanel.astro` – `{ title?, class?, id?, shear? }`
 - `components/NotFoundPage.astro` – `{ message? (no paragraph without it), homeHref?, homeLabel?, secondaryHref?, secondaryLabel? }`

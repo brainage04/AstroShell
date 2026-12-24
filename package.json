@@ -33,6 +33,7 @@
       "types": "./src/integration.d.ts",
       "default": "./src/integration.mjs"
     },
+    "./components/LastWords.astro": "./src/components/LastWords.astro",
     "./components/NotFoundPage.astro": "./src/components/NotFoundPage.astro",
     "./components/PageHeader.astro": "./src/components/PageHeader.astro",
     "./components/ProfileCard.astro": "./src/components/ProfileCard.astro",
