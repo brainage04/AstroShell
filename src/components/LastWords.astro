@@ -11,5 +11,4 @@ const [lastWords = ''] = ending.exec(text) ?? [];
 const start = text.replace(ending, '');
 ---
 
-{start}
-<span class="last-words">{lastWords}</span>
+{lastWords ? [start, <span class="last-words">{lastWords}</span>] : text}
