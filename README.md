@@ -121,6 +121,7 @@ Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`,
 
 - `.grid` – rows match the tallest card. If any direct child is a `.control-card` or `.stat-card`, each row fits its contents.
 - `.meta-row` – wrapping row of small uppercase mono labels.
+- `.tap-link` – a link that stands alone. On touch screens it gets a full-size tap area without moving what is around it.
 - `.section-heading` – heading on the left, optional link or `p` on the right, subtle bottom rule.
 - `.chip-list` – unstyled `ul` of mono chips. Tune with `--chip-font-size`, `--chip-padding`, `--chip-gap`, `--chip-color`, `--chip-tint` (accent mix percentage).
 - `.table-wrap` – bordered horizontal-scroll wrapper. Add `.table-wrap--stack` to turn rows into stacked cards at ≤640px, labelled from `td[data-label]`.

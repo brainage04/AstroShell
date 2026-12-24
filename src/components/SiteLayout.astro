@@ -129,6 +129,7 @@ const speculationRules = JSON.stringify({
     <script is:inline>
       for (const link of document.querySelectorAll('main a[href]')) {
         if (link.childElementCount || !/^https?:\/\/\S+$/i.test(link.textContent)) continue;
+        if (link.parentElement.textContent.trim() === link.textContent) link.classList.add('tap-link');
         const before = link.previousSibling;
         const after = link.nextSibling;
         const opening = before instanceof Text && before.data.match(/[\p{Ps}\p{Pi}"']+$/u);

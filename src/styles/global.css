@@ -57,6 +57,11 @@
   color-scheme: dark;
 }
 
+/* A focused control or a linked heading stops below the sticky header, not under it. */
+html {
+  scroll-padding-block-start: 6rem;
+}
+
 html,
 body {
   min-width: 0;
@@ -230,6 +235,16 @@ hr,
     min-block-size: var(--control-height);
     align-content: center;
   }
+
+  /* A link that stands alone gets a full-size tap area without taking more room on the page. */
+  .tap-link,
+  .section-heading > a {
+    --spare: calc((var(--control-height) - 1lh) / 2);
+    display: inline-block;
+    max-width: 100%;
+    margin-block: calc(-1 * var(--spare));
+    padding-block: var(--spare);
+  }
 }
 
 .site-badge {
@@ -380,6 +395,7 @@ hr,
 
 .stat-card {
   display: grid;
+  align-content: start;
   gap: 0.25rem;
 }
 
