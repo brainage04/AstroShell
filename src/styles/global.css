@@ -252,10 +252,13 @@ hr,
     padding-block: var(--spare);
   }
 
-  /* Links listed one below the other would cover each other's tap area, so each takes the room it needs. */
+  /* Links listed one below the other would cover each other's tap area, so each item takes the room it needs. */
+  li:has(> .tap-link) {
+    padding-block: calc((var(--control-height) - 1lh) / 2 + 1px);
+  }
+
   li > .tap-link {
-    display: block;
-    margin-block: 0;
+    vertical-align: top;
   }
 }
 
