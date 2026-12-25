@@ -66,7 +66,7 @@
     "@eslint/js": "10.0.1",
     "eslint-plugin-astro": "3.2.3",
     "prettier-plugin-astro": "1.1.2",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.77.0"
   },
   "peerDependencies": {
     "@webtui/css": "^0.1.9",
@@ -76,7 +76,7 @@
     "@astrojs/check": "0.9.12",
     "@types/node": "^26.6.12",
     "@webtui/css": "0.1.10",
-    "astro": "7.5.2",
+    "astro": "7.5.3",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
