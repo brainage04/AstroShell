@@ -264,7 +264,7 @@ jobs:
       contents: read
 ```
 
-- `site-validate.yml` runs `npm ci`, `check`, `lint`, `format:check`, `npm test --if-present` and `build` on Node 24. Its `ui` job runs the site's `test:ui` script with Chrome in four shards and keeps the reports as artifacts. The `validate` job passes only when both succeed, so it is the one to require in a ruleset. See [Layout checks](#layout-checks).
+- `site-validate.yml` runs `npm ci`, `check`, `lint`, `format:check`, `npm test --if-present` and `build` on Node 24. Its `ui` job runs the site's Playwright tests on that build with Chrome in four shards and keeps the reports as artifacts. The `validate` job passes only when both succeed, so it is the one to require in a ruleset. See [Layout checks](#layout-checks).
 - `site-deploy.yml` builds with `withastro/action`, deriving `PUBLIC_SITE_URL`/`PUBLIC_BASE_PATH` from the repository (user sites deploy to `/`, project sites to `/<repo>`), then deploys to the `github-pages` environment. Input `ref` (optional) builds a specific ref instead of the triggering commit.
 - `package-test.yml` runs `npm ci` and `npm test` on Node 24 for a package other than the site.
 - All three workflows take an optional `path` input (default `.`): the directory holding the `package.json` and lockfile, relative to the repository root. Use it when the site lives in a subdirectory of a repository whose root is something else. Such a repository can test its root package in both workflows and deploy only when the tests pass:
@@ -290,7 +290,7 @@ jobs:
 
 ## Migrating from 0.11
 
-1. `site-validate.yml` runs `npm run test:ui` and fails without that script. Add the [layout checks](#layout-checks).
+1. `site-validate.yml` runs `playwright test` on the built site and fails without a Playwright config. Add the [layout checks](#layout-checks).
 
 ## Migrating from 0.8
 
