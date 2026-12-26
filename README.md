@@ -95,6 +95,7 @@ Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`,
 
   The header shows `brandLabel` (when set), the links and a light/dark theme button in one row. On phones (40rem and narrower), and at any width where the links do not fit, it shows a square menu button on the left, `brandLabel` or `siteName` in the middle and the theme button on the right. The menu button opens the links in a drawer (a modal `<dialog>`) that slides in from the left. A link, the backdrop, the close button and Escape close it. The page follows the system colour scheme until the visitor presses the theme button. The pick is stored in `localStorage` under `astro-shell.theme`.
 
+- `components/LastWords.astro` – `{ text }`. Keeps the last two words of a text on one line where they fit.
 - `components/PageHeader.astro` – `{ title }`
 - `components/TerminalPanel.astro` – `{ title?, class?, id?, shear? }`
 - `components/NotFoundPage.astro` – `{ message? (no paragraph without it), homeHref?, homeLabel?, secondaryHref?, secondaryLabel? }`
@@ -121,6 +122,7 @@ Optional: `homeTitle`, `brandLabel`, `brandHref`, `drawerTitle` (default `true`,
 
 - `.grid` – rows match the tallest card. If any direct child is a `.control-card` or `.stat-card`, each row fits its contents.
 - `.meta-row` – wrapping row of small uppercase mono labels.
+- `.tap-link` – a link that stands alone. On touch screens it gets a full-size tap area without moving what is around it.
 - `.section-heading` – heading on the left, optional link or `p` on the right, subtle bottom rule.
 - `.chip-list` – unstyled `ul` of mono chips. Tune with `--chip-font-size`, `--chip-padding`, `--chip-gap`, `--chip-color`, `--chip-tint` (accent mix percentage).
 - `.table-wrap` – bordered horizontal-scroll wrapper. Add `.table-wrap--stack` to turn rows into stacked cards at ≤640px, labelled from `td[data-label]`.
@@ -204,6 +206,28 @@ The shell depends on `@eslint/js`, `eslint-plugin-astro`, `typescript-eslint` an
 
 A finding that is intended goes in `copy-lint.allow.json` at the project root, as `[{ "file", "rule", "text", "reason" }]` where `text` is the finding's text as printed. Every field is required, and an entry that no longer matches a finding is reported as `stale-allow`. `lintText(file, text)` and `lintProject(root)` are exported from `@brainage04/astro-shell/copy-lint`.
 
+## Layout checks
+
+Every site runs [WebUiChecks](https://github.com/brainage04/WebUiChecks) on each page it builds. Add `@brainage04/web-ui-checks` and `@playwright/test` to `devDependencies` and this script:
+
+```json
+{ "scripts": { "test:ui": "astro build && playwright test" } }
+```
+
+```ts
+// playwright.config.ts
+export { default } from '@brainage04/web-ui-checks/static-site';
+```
+
+```ts
+// tests/site.ui.ts
+import { checkStaticSite } from '@brainage04/web-ui-checks/static-site';
+
+checkStaticSite();
+```
+
+Run it with `CHROMIUM_PATH="$(command -v chromium)" npm run test:ui`. Reports and pictures go to `test-results/`.
+
 ## Reusable workflows
 
 ```yaml
@@ -240,7 +264,7 @@ jobs:
       contents: read
 ```
 
-- `site-validate.yml` runs `npm ci`, `check`, `lint`, `format:check`, `npm test --if-present` and `build` on Node 24.
+- `site-validate.yml` runs `npm ci`, `check`, `lint`, `format:check`, `npm test --if-present` and `build` on Node 24. Its `ui` job runs the site's Playwright tests on that build with Chrome in four shards and keeps the reports as artifacts. The `validate` job passes only when both succeed, so it is the one to require in a ruleset. See [Layout checks](#layout-checks).
 - `site-deploy.yml` builds with `withastro/action`, deriving `PUBLIC_SITE_URL`/`PUBLIC_BASE_PATH` from the repository (user sites deploy to `/`, project sites to `/<repo>`), then deploys to the `github-pages` environment. Input `ref` (optional) builds a specific ref instead of the triggering commit.
 - `package-test.yml` runs `npm ci` and `npm test` on Node 24 for a package other than the site.
 - All three workflows take an optional `path` input (default `.`): the directory holding the `package.json` and lockfile, relative to the repository root. Use it when the site lives in a subdirectory of a repository whose root is something else. Such a repository can test its root package in both workflows and deploy only when the tests pass:
@@ -263,6 +287,10 @@ jobs:
   ```
 
 - The examples use the release tag for readability. Callers can pin the release commit instead, with the tag as a comment (`site-deploy.yml@<commit sha> # v0.11.0`). Dependabot's `github-actions` updates bump both. Every third-party action in these workflows is pinned the same way.
+
+## Migrating from 0.11
+
+1. `site-validate.yml` runs `playwright test` on the built site and fails without a Playwright config. Add the [layout checks](#layout-checks).
 
 ## Migrating from 0.8
 

@@ -138,6 +138,13 @@ const { name, avatar, avatarAlt = '', socials } = Astro.props;
     color: var(--foreground1);
   }
 
+  @media (pointer: coarse) {
+    .socials a {
+      min-width: var(--control-height);
+      min-height: var(--control-height);
+    }
+  }
+
   .socials img {
     display: block;
     width: auto;

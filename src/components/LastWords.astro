@@ -1,0 +1,14 @@
+---
+/** Text that never leaves a single word on its last line, as long as its last two words fit on one line. */
+export interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+// Two words, with any separator between them.
+const ending = /[^\s]*[\p{L}\p{N}][^\s]*\s+(?:[^\p{L}\p{N}\s]+\s+)?[^\s]*[\p{L}\p{N}][^\s]*\s*$/u;
+const [lastWords = ''] = ending.exec(text) ?? [];
+const start = text.replace(ending, '');
+---
+
+{lastWords ? [start, <span class="last-words">{lastWords}</span>] : text}

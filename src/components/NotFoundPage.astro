@@ -13,7 +13,7 @@ const { message, homeHref = '/', homeLabel = 'Return home', secondaryHref, secon
 ---
 
 <section class="not-found" aria-labelledby="not-found-title">
-  <h1 id="not-found-title">Page not found</h1>
+  <h1 id="not-found-title">Page not&nbsp;found</h1>
   {message && <p>{message}</p>}
   <div class="hero-actions">
     <a class="action-button" href={withBase(homeHref)}>
@@ -28,11 +28,6 @@ const { message, homeHref = '/', homeLabel = 'Return home', secondaryHref, secon
 </section>
 
 <style>
-  :global(main:has(> .not-found)) {
-    display: grid;
-    align-items: center;
-  }
-
   .not-found {
     width: min(100%, 44rem);
     display: grid;
