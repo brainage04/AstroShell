@@ -148,11 +148,13 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
     const brand = header.querySelector('.site-brand');
     const toggle = header.querySelector('.theme-toggle');
     const menu = header.querySelector('.menu-button');
+    const drawer = header.querySelector('.site-drawer');
     const split = header.hasAttribute('data-has-pinned');
     const phone = matchMedia('(max-width: 40rem)');
     toggle.hidden = false;
 
     function layout() {
+      const focusedLink = drawer.open ? document.activeElement.closest('.drawer-links a') : null;
       header.classList.remove('is-collapsed');
       header.classList.toggle('is-split', split);
       header.classList.add('is-measuring');
@@ -171,6 +173,14 @@ const menuLinkActive = isMenuLinkActive(items, pathname);
       const collapsed = phone.matches || !fits;
       header.classList.toggle('is-collapsed', collapsed);
       header.classList.toggle('is-split', split && !collapsed);
+
+      // On widening, do not leave a modal blocking the newly available links
+      // or strand keyboard focus on a pinned link that just became hidden.
+      if (!collapsed && drawer.open && (!split || focusedLink?.hasAttribute('data-pinned'))) {
+        const index = Array.from(drawer.querySelectorAll('.drawer-links a')).indexOf(focusedLink);
+        drawer.close();
+        (links.querySelectorAll('a')[index] ?? links.querySelector('a') ?? toggle).focus();
+      }
     }
 
     layout();

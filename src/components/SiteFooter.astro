@@ -1,4 +1,6 @@
 ---
+import { withBase } from '../lib/withBase';
+
 export interface Props {
   sourceHref: string;
   ownerHref: string;
@@ -15,7 +17,7 @@ const { sourceHref, ownerHref, ownerName, creatorHref, creatorName, year = new D
   <div class="footer-inner">
     <span class="footer-owner">
       © {year}{' '}
-      <a href={ownerHref} target="_blank" rel="noreferrer">
+      <a href={withBase(ownerHref)} target="_blank" rel="noreferrer">
         {ownerName}
       </a>
     </span>
@@ -32,13 +34,13 @@ const { sourceHref, ownerHref, ownerName, creatorHref, creatorName, year = new D
         <>
           {' '}
           by{' '}
-          <a href={creatorHref} target="_blank" rel="noreferrer">
+          <a href={withBase(creatorHref)} target="_blank" rel="noreferrer">
             {creatorName}
           </a>
         </>
       )}
     </span>
-    <a class="footer-source" href={sourceHref} target="_blank" rel="noreferrer">
+    <a class="footer-source" href={withBase(sourceHref)} target="_blank" rel="noreferrer">
       Source code
     </a>
   </div>

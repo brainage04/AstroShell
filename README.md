@@ -66,7 +66,7 @@ import TerminalPanel from '@brainage04/astro-shell/components/TerminalPanel.astr
 
 `SiteLayout` props, all optional: `title`, `description` (default `config.description`), `image` (default `config.image`), `ogType` (`'website'` | `'article'`, default `'website'`), `canonicalHref` (default `config.canonicalHref`). A `head` slot adds extra head elements.
 
-Local links and assets passed to the shell are prefixed with Astro's configured base path. Use `withBase` for application-owned links:
+Local links and assets passed to the shell, including footer links, are prefixed with Astro's configured base path. A query or fragment alone (`?page=2`, `#content`) stays on the current page. Use `withBase` for application-owned links:
 
 ```ts
 import { withBase } from '@brainage04/astro-shell/withBase';
