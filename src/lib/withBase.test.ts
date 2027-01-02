@@ -14,6 +14,13 @@ describe('withBase', () => {
     expect(withBase(href, base)).toBe(expected);
   });
 
+  it('keeps a query-only link on the current nested page instead of the project root', () => {
+    const current = new URL('https://example.com/sub/catalogue/?page=1');
+    const next = new URL(withBase('?page=2#results', '/sub/'), current);
+    expect(next.href).toBe('https://example.com/sub/catalogue/?page=2#results');
+    expect(withBase('search?q=astro#results', '/sub/')).toBe('/sub/search?q=astro#results');
+  });
+
   it.each(['https://example.com/docs', 'mailto:hello@example.com', '//cdn.example.com/app.js', '#content'])(
     'leaves non-local hrefs unchanged: %s',
     (href) => {

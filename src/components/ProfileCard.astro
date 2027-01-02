@@ -30,7 +30,7 @@ const { name, avatar, avatarAlt = '', socials } = Astro.props;
   <div class="profile-copy">
     <div class="name-row">
       <h1 id="profile-name">{name}</h1>
-      <div class="socials" aria-label="Social links">
+      <div class="socials" role="group" aria-label="Social links">
         {socials.map((social) => (
           <a
             href={social.external ? social.href : withBase(social.href)}
